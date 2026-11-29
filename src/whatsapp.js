@@ -1,3 +1,4 @@
+import {loadAccess} from './access.js';
 import {createGroupMessages} from './group-messages.js';
 import {authDirectory, dataDirectory, groupDatabasePath} from './storage.js';
 import {createClarifier} from './clarify.js';
@@ -12,7 +13,7 @@ import { createPlant, MODES } from './plant.js';
 
 let group=process.env.TEST_GROUP_ID;
 const groupName=process.env.TEST_GROUP_NAME;
-const operators=new Set((process.env.OPERATOR_IDS||'').split(',').map(x=>x.trim()).filter(Boolean));
+const access=loadAccess(process.env);
 if(group && !group.endsWith('@g.us')) throw Error('TEST_GROUP_ID 必须是群 ID');
 const chrome='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const client=new wa.Client({webVersionCache:{type:'none'},authStrategy:new wa.LocalAuth({dataPath:authDirectory}),puppeteer:{
@@ -62,10 +63,11 @@ client.on('ready',async()=>{
       selfIds.push(ids.lid,ids.pn);
     }catch{console.warn('仅使用当前账号标识匹配提及');}
   }
-  plant=createPlant(groupDatabasePath(group));
-  clarify=createClarifier(interpret,(sender,request,quotedMessageId)=>sendGroup(
-  '@'+sender.split('@')[0]+' 你是想让我处理「'+request+'」吗？请在 5 分钟内引用本条回复「需要」或「不用」。',
-  {mentions:[sender],quotedMessageId}),plant.clarifications);
+  if(!solo) await access.resolveAccounts(id=>client.getContactLidAndPhone(id));
+  plant=createPlant(groupDatabasePath(group),access.secondApproval);
+  clarify=createClarifier(process.env.DEEPSEEK_API_KEY?interpret:null,(sender,request,quotedMessageId)=>sendGroup(
+    new wa.Poll('需要助手处理「'+request+'」吗？仅原发言人可决定，5 分钟有效。',
+      ['需要助手处理','不用'],{allowMultipleAnswers:false}),{quotedMessageId}),plant.clarifications);
   if(solo){
     plant.restoreFirstSoloModeVote();
     await client.pupPage.exposeFunction('onSoloGroupText',data=>onChat(new wa.Message(client,data)));
@@ -106,8 +108,8 @@ function onChat(m){
     return sendGroup(content,{...options,quotedMessageId:m.id._serialized,ignoreQuoteErrors:false});
   };
   return handleIncoming(m,{
-    plant,group,solo,selfIds,operators,aiEnabled:Boolean(process.env.DEEPSEEK_API_KEY),
-    clarify,interpret,isOutgoing:messages.isOutgoing,sendGroup:reply,
+    plant,group,solo,selfIds,actorFor:access.canonical,roleFor:access.roleFor,aiEnabled:Boolean(process.env.DEEPSEEK_API_KEY),
+    clarify:message=>clarify({...message,author:access.canonical(message.author),getQuotedMessage:()=>message.getQuotedMessage()}),interpret,isOutgoing:messages.isOutgoing,sendGroup:reply,
     deliver:body=>deliver(body,reply,m.id._serialized),sendModePoll:()=>sendModePoll(reply)
   });
 }
@@ -136,10 +138,10 @@ async function handleVote(vote,messageId){
         const [aliases]=await client.getContactLidAndPhone(self);
         if(voter!==aliases.lid && voter!==aliases.pn) return;
       }
-    }else if(!operators.has(voter)) return;
+    }
     const option=vote.selectedOptions[0].name;
-    const choice=MODES.includes(option)?option:new Map([['确认操作','确认'],['取消操作','拒绝']]).get(option);
-    const result=plant.vote(messageId || vote.parentMessage.id._serialized,choice,solo?'self':voter);
+    const choice=[...MODES,'需要助手处理','不用'].includes(option)?option:new Map([['确认操作','确认'],['取消操作','拒绝']]).get(option);
+    const result=plant.vote(messageId || vote.parentMessage.id._serialized,choice,solo?'self':access.canonical(voter),solo?'approver':access.roleFor(voter));
     if(result) console.log('已记录投票结果',result);
   }catch(e){console.error('投票处理失败',e.message);}
 }
@@ -156,6 +158,10 @@ async function reconcilePolls(){
     }
   }catch(e){console.error('读取当前投票失败',String(e));}
   await flushReplies(plant,(body,id)=>{
+    if(id.startsWith('intervene:')){
+      const quote=id.slice('intervene:'.length);
+      return deliver(body,(content,options)=>sendGroup(content,{...options,quotedMessageId:quote}),quote);
+    }
     if(id.startsWith('strategy:')) return deliver(body,sendStrategy);
     const quote=id.match(/^(?:poll|mode|expired-mode|delivery:[^:]+):(.+)$/)?.[1];
     return sendGroup(body,quote?{quotedMessageId:quote}:undefined);

@@ -26,9 +26,47 @@ The replay uses an in-memory SQLite database. It walks through a recommendation,
 
 For multiple operators, separate the exact sender IDs with commas. On macOS, the adapter tries the standard Google Chrome installation. Set `CHROME_PATH` to select a different browser executable.
 
+## Group roles and independent approval
+
+Unlisted group members are **viewers** (只读权限) and can query status, reports,
+and reasons. **Operators** (操作权限) can submit commands, record feedback and
+edit their own pending requests. **Approvers** (审批权限) can also decide on
+other people's requests and change the strategy approval mode. Existing
+deployments should assign approvers explicitly before switching to this version.
+
+Configure the WhatsApp process in the local .env file, then restart it:
+
+```dotenv
+OPERATOR_IDS=OPERATOR_ACCOUNT_ID
+APPROVER_IDS=APPROVER_ACCOUNT_ID
+SECOND_APPROVAL_ACTIONS=stop
+```
+
+Use actual sender IDs and separate multiple entries with commas. The demo
+default requires a different approver for a manual stop. Use `start,stop`
+for both actions, `start` for starts only, or an explicitly empty value for
+neither. Other direct commands still require confirmation. A protected request
+cannot be approved by its requester or anyone who edited it, including an
+approver. The rule is recorded when the request is created. A vote from an
+ineligible account leaves the request pending. Strategy approval mode does
+not bypass the manual command policy. Single-account mode uses one identity
+and therefore cannot supply a second approver. Run
+`node --test test/access.test.js` for the simulated multi-account walkthrough.
+
 ## Try the three interactions
 
-The Chinese examples below are literal inputs. In multi-account mode, mention the bot using the WhatsApp member picker when sending the examples below, including quoted text replies.
+The Chinese examples below are literal inputs.
+
+| Group interaction | How it works |
+| --- | --- |
+| Single-account demo | Type `@bot 查询 2 号机`, or use a supported shortcut directly. Idle chatter and messages addressed to another person stay quiet. |
+| Field group, new request | Select the bot through the WhatsApp member picker. An unmentioned standard query, start, stop, or report request can trigger a five-minute “需要助手处理 / 不用” poll. With AI enabled, polite wording can also be recognized. |
+| Field group, follow-up | Reply directly to a recorded bot proposal or its approval poll to ask why, revise the target, or confirm. Roles and the original approval requirements still apply. |
+| Unclear intent | Send `@bot 处理一下 2 号机` in the demo, or use a native mention in the field group. The same sender can reply `查状态`, `申请启动`, or `取消` within five minutes. |
+
+Only the original sender can accept the intervention poll. Acceptance resumes the request with their role. A start or stop still creates a separate approval proposal. A vote for “不用” quietly closes the question.
+
+[Open the offline two-diagram briefing](docs/design/冷站Agent汇报.html).
 
 | Interaction | What to do | Expected result |
 | --- | --- | --- |
@@ -63,6 +101,8 @@ The WhatsApp adapter uses the client, local authentication, and message events f
 
 ## Single-account confirmation test
 
+In single-account mode, type `@bot 查询 2 号机` to address the bot explicitly.
+
 Run `WA_SELF_TEST=1 TEST_GROUP_NAME=aafcp-testing WA_SHOW_BROWSER=1 npm start`.
 From the linked account, send `启动 2 号机` in the test group. Select
 `确认操作` (confirm) or `取消操作` (cancel) on the poll. New proposals
@@ -73,7 +113,7 @@ by text, send `确认 Sxxxxxxxx` with the actual operation ID.
 
 ## Strategy approval modes
 
-Send `改模式` to open the mode picker, `改到自动批准` to select a mode directly, or `当前模式` to check it. The default is **手动批准** (confirm each proposal). **自动批准** automatically approves the demo rule for starting unit 2. **完全权限** automatically approves supported simulated strategies. Each change applies to future strategies in that group. An unanswered mode picker closes after ten minutes.
+Send `改模式` or `改权限` to open the mode picker, `改到自动批准` to select a mode directly, or `当前模式` to check it. The default is **手动批准** (confirm each proposal). **自动批准** automatically approves the demo rule for starting unit 2. **完全权限** automatically approves supported simulated strategies. Each change applies to future strategies in that group. An unanswered mode picker closes after ten minutes.
 
 ## Development resources
 

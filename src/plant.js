@@ -5,11 +5,17 @@ export const MODES=['手动批准','自动批准','完全权限'];
 export function modeRequest(text){
   const t=text.trim().replace(/[？?。]$/,'');
   if(/^(当前模式|查看模式|现在是什么模式|查询模式)$/.test(t)) return 'show';
-  if(/^(改模式|切换模式|更改模式|修改模式)$/.test(t)) return 'pick';
-  return t.match(/^(?:改到|改为|改成|切换到|切换为|设置为)(手动批准|自动批准|完全权限)$/)?.[1];
+  const phrase=t.replace(/\s+/gu,'').replace(/[。！？!?吧吗嗎呀啊啦]+$/u,'')
+    .replace(/^(?:我想要?|我要|想要?|能不能|可以|可否|請問|请问|麻烦|麻煩|唔該|请|請|帮我|幫我|帮忙|幫忙)+/u,'');
+  const changeMode=/^(?:更改|修改|切[换換]|調整|调整|改改|改|[换換])(?:一下子|一[下吓]|下|个|個)?(?:審批|审批|策略)?(?:模式|[权權]限)$/u;
+  if(changeMode.test(phrase)) return 'pick';
+  const target=phrase.match(/^(?:把|将|將)?(?:(?:审批|審批|策略)?模式|[权權]限)?(?:更改|修改|改|切[换換]|[换換]|[设設]置|[调調]整)(?:一下|下)?(?:到|刀|成|[为為])?(手[动動](?:批准|[审審]批)|自[动動](?:批准|[审審]批)|完全[权權]限)(?:模式)?$/u)?.[1];
+  if(target?.startsWith('手')) return '手动批准';
+  if(target?.startsWith('自')) return '自动批准';
+  if(target) return '完全权限';
 }
 // Single test group per database. Every reply and simulated write is transactional.
-export function createPlant(path = ':memory:') {
+export function createPlant(path = ':memory:', secondApproval = new Set()) {
   const db = new DatabaseSync(path);
   db.exec('PRAGMA busy_timeout=5000');
   db.exec(`CREATE TABLE IF NOT EXISTS messages(id TEXT PRIMARY KEY);
@@ -25,10 +31,20 @@ export function createPlant(path = ':memory:') {
   }
   const run = (sql,...args) => db.prepare(sql).run(...args);
   const get = (sql,...args) => db.prepare(sql).get(...args);
-  function draft(unit,action,reason,deadline=null,source=null) {
+  db.exec('CREATE TABLE IF NOT EXISTS request_policy(op TEXT PRIMARY KEY, authors TEXT NOT NULL, independent INTEGER NOT NULL)');
+  function mayDecide(op,actor,role){
+    if(role==='viewer') return false;
+    const policy=get('SELECT authors,independent FROM request_policy WHERE op=?',op);
+    if(!policy) return role==='approver';
+    const authors=JSON.parse(policy.authors);
+    if(policy.independent) return role==='approver' && Boolean(actor) && !authors.includes(actor);
+    return role==='approver' || authors.includes(actor);
+  }
+  function draft(unit,action,reason,deadline=null,source=null,policy=null) {
     const id = 'S'+randomUUID().slice(0,8);
     run("INSERT INTO ops(id,unit,action,status,reason,expires,source_strategy) VALUES(?,?,?,'待确认',?,min(unixepoch()+600,coalesce(?,unixepoch()+600)),?)",id,unit,action,reason,deadline,source);
-    return `[模拟 · 操作编号：${id}] ${action} ${unit} 号机。依据：${reason}。${deadline ? "最迟于 "+new Date(Math.min(deadline*1000,Date.now()+600000)).toISOString()+" 确认。" : "请在 10 分钟内确认。"}回复「确认 ${id}」，或引用本消息拒绝、修改、追问。`;
+    if(policy) run("INSERT INTO request_policy VALUES(?,?,?)",id,JSON.stringify(policy.authors),Number(policy.independent));
+    return `[模拟 · 操作编号：${id}] ${action} ${unit} 号机。${policy?.independent?'请另一位具有审批权限的成员确认。':''}依据：${reason}。${deadline ? "最迟于 "+new Date(Math.min(deadline*1000,Date.now()+600000)).toISOString()+" 确认。" : "请在 10 分钟内确认。"}回复「确认 ${id}」，或引用本消息拒绝、修改、追问。`;
   }
   db.exec("CREATE TABLE IF NOT EXISTS mode_setting(id INTEGER PRIMARY KEY, mode TEXT, revision INTEGER); INSERT OR IGNORE INTO mode_setting VALUES(1,'手动批准',0); CREATE TABLE IF NOT EXISTS mode_poll(message TEXT PRIMARY KEY, revision INTEGER, expires INTEGER)");
   const setting=()=>get('SELECT mode,revision FROM mode_setting WHERE id=1');
@@ -53,11 +69,24 @@ export function createPlant(path = ':memory:') {
     return '模拟策略（'+mode+'）：'+route({text:'确认 '+id,operator:true});
 
   }
-  function route({id,text,observation,quoted='',operator=false}) {
+  db.exec('CREATE TABLE IF NOT EXISTS intent_choices(actor TEXT PRIMARY KEY, request TEXT, unit INTEGER, expires INTEGER)');
+  function route({id,text,observation,quoted='',operator=false,actor=null,role=operator?'approver':'viewer',askUnit,intentChoice,quotedRequest}) {
+    if(askUnit){
+      run('INSERT OR REPLACE INTO intent_choices VALUES(?,?,?,unixepoch()+300)',actor,id,askUnit);
+      return '你想查 '+askUnit+' 号机的状态，还是申请启动？请在 5 分钟内直接回复「查状态」或「申请启动」，也可以回复「取消」。';
+    }
+    if(intentChoice){
+      const pending=get('SELECT * FROM intent_choices WHERE actor=? AND expires>unixepoch()',actor);
+      if(!pending || (quotedRequest && quotedRequest!==pending.request)) return null;
+      run('DELETE FROM intent_choices WHERE actor=?',actor);
+      if(text==='取消') return '已取消这次询问。';
+      text=(text.startsWith('查')?'查询 ':'启动 ')+pending.unit+' 号机';
+    }
     if(observation?.intent==='need'){
       return '当前模拟后台没有实时负荷和可用容量数据，无法判断是否需要加机。可以查询机组状态或引用一条策略查看当次依据。';
     }
     if(observation?.intent==='feedback'){
+      if(role==='viewer') return '你当前拥有只读权限，可以查询设备状态。记录现场反馈需要操作权限。';
       run('INSERT INTO feedback VALUES(?,?)',id,text+' '+quoted);
       const point=get('SELECT running,sampled FROM points WHERE unit=?',observation.unit);
       return point
@@ -68,7 +97,7 @@ export function createPlant(path = ':memory:') {
     const request=modeRequest(t);
     if(request==='show') return '当前策略模式：'+setting().mode;
     if(MODES.includes(request)){
-      if(!operator) return '仅指定操作员可修改模式。';
+      if(role!=='approver') return '修改策略模式需要审批权限。';
       run('UPDATE mode_setting SET mode=?, revision=revision+1 WHERE id=1',request);
       return '模式更改已生效。当前策略模式：'+request+'。';
     }
@@ -83,12 +112,22 @@ export function createPlant(path = ':memory:') {
     }
     if (/^(报告|report)$/i.test(body)) return '模拟运行报告：'+db.prepare('SELECT * FROM points ORDER BY unit').all().map(p=>p.unit+' 号机'+(p.running?'运行':'停机')).join('，')+'；累计模拟命令 '+get('SELECT count(*) n FROM commands').n+' 条。';
     const direct=body.match(/^(启动|开启|关闭|停止)\s*([23])\s*号机$/);
-    if(direct) return operator?draft(+direct[2],['启动','开启'].includes(direct[1])?'启动':'停止','工程师直接要求'):'仅指定操作员可创建操作。';
+    if(direct){
+      if(role==='viewer') return '提交操作申请需要操作权限或审批权限。';
+      const action=['启动','开启'].includes(direct[1])?'启动':'停止';
+      return draft(+direct[2],action,'工程师直接要求',null,null,
+        {authors:actor?[actor]:[],independent:secondApproval.has(action)});
+    }
     if(!/^(确认|拒绝|修改|改成|为什么|暂缓|先别|已经手动|收到|可以)/.test(body)) return null;
     if(body==='收到') return null;
     if(!op) return '请引用对应操作消息或附上唯一操作编号。';
     if(body.startsWith('为什么')) return op.id+' 的记录依据：'+op.reason+(op.source_strategy?'（来源策略：'+op.source_strategy+'）':'');
-    if(!operator) return '仅指定操作员可处理此操作。';
+    if(role==='viewer') return '处理此操作需要操作权限或审批权限。';
+    if(['确认','拒绝'].includes(body) && !mayDecide(op.id,actor,role))
+      return '这项申请需要由符合条件且具有审批权限的成员处理。';
+    const policy=get('SELECT * FROM request_policy WHERE op=?',op.id);
+    const authors=policy?JSON.parse(policy.authors):[];
+    if(role==='operator' && !authors.includes(actor)) return '仅可调整自己提交的申请。';
     if(op.status!=='待确认' && op.status!=='暂缓') return op.id+' 当前状态：'+op.status;
     const status=s=>run('UPDATE ops SET status=? WHERE id=?',s,op.id);
     if (!op.expires || op.expires <= Date.now()/1000) {
@@ -97,9 +136,9 @@ export function createPlant(path = ':memory:') {
     }
     if(/^(暂缓|先别)/.test(body)) {status('暂缓');return '已暂缓 '+op.id+(/为什么/.test(body)?'。记录依据：'+op.reason:'');}
     if(body==='拒绝') {status('已拒绝');return '已拒绝 '+op.id;}
-    if(/^(修改为|改成)\s*[23]\s*号机$/.test(body)) {status('已替换');return draft(+unit[1],op.action,'工程师修改了待确认操作的目标设备',op.expires,op.source_strategy);}
+    if(/^(修改为|改成)\s*[23]\s*号机$/.test(body)) {status('已替换');return draft(+unit[1],op.action,'工程师修改了待确认操作的目标设备',op.expires,op.source_strategy,policy || secondApproval.has(op.action)?{authors:[...new Set([...authors,actor].filter(Boolean))],independent:Boolean(policy?.independent || secondApproval.has(op.action))}:null);}
     const p=get('SELECT * FROM points WHERE unit=?',op.unit);
-    if(body.startsWith('已经手动')) {status('暂缓');return '已暂缓并记录现场反馈；模拟点位显示'+(p.running?'运行':'停机')+'，请核对。';}
+    if(body.startsWith('已经手动')) {run('INSERT INTO feedback VALUES(?,?)',id,text+' '+quoted);status('暂缓');return '已暂缓并记录现场反馈；模拟点位显示'+(p.running?'运行':'停机')+'，请核对。';}
     if(body!=='确认') return '请明确回复「确认 '+op.id+'」、拒绝、暂缓或改成 3 号机。';
     // A confirmed target supersedes earlier conflicting proposals, even when
     // the unit already has the requested state. A draft alone changes nothing.
@@ -119,6 +158,7 @@ export function createPlant(path = ':memory:') {
   db.exec('CREATE TABLE IF NOT EXISTS decided_poll(message TEXT PRIMARY KEY, voter TEXT, accepted TEXT, seen TEXT, decided INTEGER)');
   db.exec('CREATE TABLE IF NOT EXISTS clarifications(sender TEXT PRIMARY KEY, prompt TEXT, request TEXT, until INTEGER)');
   const clarifications={
+    active(prompt){return Boolean(get('SELECT 1 FROM clarifications WHERE prompt=? AND until>?',prompt,Date.now()));},
     read(){
       run('DELETE FROM clarifications WHERE until<=?',Date.now());
       return db.prepare('SELECT * FROM clarifications').all();
@@ -163,6 +203,9 @@ export function createPlant(path = ':memory:') {
     rememberOutgoing(id){run("INSERT OR IGNORE INTO outgoing_messages VALUES(?)",id);},
     isOutgoing(id){return Boolean(get("SELECT 1 FROM outgoing_messages WHERE id=?",id));},
     strategy,submitStrategy,setting,clarifications,proposalState,
+    bindIntentPrompt(actor,request,prompt){
+      run('UPDATE intent_choices SET request=? WHERE actor=? AND request=?',prompt,actor,request);
+    },
     restoreFirstSoloModeVote(){
       const state=setting();
       const records=db.prepare("SELECT substr(id,6) AS message FROM messages WHERE id LIKE 'mode:%'").all();
@@ -183,9 +226,13 @@ export function createPlant(path = ':memory:') {
     },
     pendingReplies(){return db.prepare('SELECT id, body FROM outbox ORDER BY rowid').all();},
     markReplySent(id){run('DELETE FROM outbox WHERE id=?',id);},
-    pendingPolls(){return db.prepare("SELECT message FROM polls JOIN ops ON polls.op=ops.id WHERE status IN ('待确认','暂缓') AND expires > unixepoch() UNION ALL SELECT message FROM mode_poll WHERE revision=(SELECT revision FROM mode_setting WHERE id=1) AND expires>unixepoch() UNION SELECT message FROM decided_poll WHERE decided>unixepoch()-86400 ORDER BY message").all();},
+    pendingPolls(){return db.prepare("SELECT message FROM polls JOIN ops ON polls.op=ops.id WHERE status IN ('待确认','暂缓') AND expires > unixepoch() UNION ALL SELECT message FROM mode_poll WHERE revision=(SELECT revision FROM mode_setting WHERE id=1) AND expires>unixepoch() UNION SELECT prompt AS message FROM clarifications WHERE until>unixepoch()*1000 UNION SELECT message FROM decided_poll WHERE decided>unixepoch()-86400 ORDER BY message").all();},
     bindPoll(message,op){run('INSERT INTO polls VALUES(?,?)',message,op);},
-    vote(message,choice,voter){
+    vote(message,choice,voter,role='approver'){
+      if(['需要助手处理','不用'].includes(choice)){
+        return this.handle({id:'intervene:'+message,intervention:message,choice,actor:voter,role},'');
+      }
+      if(role==='viewer') return null;
       const previous=get('SELECT * FROM decided_poll WHERE message=?',message);
       if(previous){
         if(!voter || voter!==previous.voter || !choice || previous.seen===choice) return null;
@@ -202,20 +249,26 @@ export function createPlant(path = ':memory:') {
       }
       const decision=voter?{message,choice,voter}:null;
       if(MODES.includes(choice)){
+        if(role!=='approver') return null;
         const active=get('SELECT message FROM mode_poll WHERE message=? AND expires>unixepoch() AND revision=?',message,setting().revision);
         if(!active) return null;
         return this.handle({id:'mode:'+message,text:'切换到'+choice,operator:true},'',decision);
       }
       const poll=get('SELECT op FROM polls WHERE message=?',message);
-      if(!poll || !['确认','拒绝'].includes(choice)) return null;
-      return this.handle({id:'poll:'+message,text:choice+' '+poll.op,operator:true},'收到投票「'+(choice==='确认'?'确认操作':'取消操作')+'」。',decision);
+      if(!poll || !mayDecide(poll.op,voter,role) || !['确认','拒绝'].includes(choice)) return null;
+      return this.handle({id:'poll:'+message,text:choice+' '+poll.op,role,actor:voter},'收到投票「'+(choice==='确认'?'确认操作':'取消操作')+'」。',decision);
     },
     handle(m, replyPrefix, decision){
     db.exec('BEGIN IMMEDIATE');
     try {
+      if(m.intervention){
+        const request=get('SELECT * FROM clarifications WHERE prompt=? AND sender=? AND until>?',m.intervention,m.actor,Date.now());
+        if(!request){db.exec('COMMIT');return null;}
+        run('DELETE FROM clarifications WHERE prompt=? AND sender=?',m.intervention,m.actor);
+        m={...m,text:request.request};
+      }
       const fresh=run('INSERT OR IGNORE INTO messages VALUES(?)',m.id).changes;
-      const reply=fresh?route(m):null;
-      if(fresh && !m.observation && m.text.startsWith('已经手动')) run('INSERT INTO feedback VALUES(?,?)',m.id,m.text+' '+(m.quoted||''));
+      const reply=fresh?(m.intervention && m.choice==='不用' ? null : route(m)):null;
       if(reply && decision) run('INSERT INTO decided_poll VALUES(?,?,?,?,unixepoch())',decision.message,decision.voter,decision.choice,decision.choice);
       if(reply && replyPrefix!==undefined) run('INSERT INTO outbox VALUES(?,?)',m.id,replyPrefix+reply);
       db.exec('COMMIT');return reply;

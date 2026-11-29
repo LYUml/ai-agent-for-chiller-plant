@@ -26,3 +26,25 @@ test('重启后可恢复澄清，旧进程和新进程不能同时消费',async(
   assert.equal(await restored(reply),'查询 2 号机');
   assert.equal(await old(reply),null);
 });
+
+test('漏提及投票核对发送人、时限和角色，只消费一次，回执进入发件箱',async()=>{
+  const {createPlant}=await import('../src/plant.js');
+  const p=createPlant(),store=p.clarifications;
+  const prompt=(id,request,until=Date.now()+300000)=>store.save('alice',{prompt:id,request,until});
+  prompt('start','启动 2 号机');
+  assert.ok(p.pendingPolls().some(row=>row.message==='start'));
+  assert.equal(p.vote('start','需要助手处理','other','approver'),null);
+  assert.match(p.vote('start','需要助手处理','alice','operator'),/请在 10 分钟内确认/);
+  assert.equal(p.vote('start','需要助手处理','alice','operator'),null);
+  assert.equal(p.pendingReplies().length,1);
+  assert.match(p.handle({id:'r',text:'报告'}),/命令 0 条/);
+  prompt('read','查询 2 号机');
+  assert.match(p.vote('read','需要助手处理','alice','viewer'),/2 号机停机/);
+  prompt('deny','启动 2 号机');
+  assert.match(p.vote('deny','需要助手处理','alice','viewer'),/权限/);
+  prompt('cancel','报告');
+  assert.equal(p.vote('cancel','不用','alice','viewer'),null);
+  assert.equal(store.active('cancel'),false);
+  prompt('expired','报告',Date.now()-1);
+  assert.equal(p.vote('expired','需要助手处理','alice','viewer'),null);
+});

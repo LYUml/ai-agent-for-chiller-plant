@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createPlant} from '../src/plant.js';
+import {createPlant, modeRequest} from '../src/plant.js';
 test('同群两条建议、修改、权限、重复投递和点位回读',()=>{
  const plant=createPlant(), a=plant.strategy();
  let i=0;
@@ -12,7 +12,7 @@ test('同群两条建议、修改、权限、重复投递和点位回读',()=>{
  assert.match(send('先别开，为什么',a),/已暂缓.*负荷/);
  const c=send('改成 3 号机',a);
  assert.match(send('确认',a),/已替换/);
- assert.match(send('确认',c,false),/仅指定/);
+ assert.match(send('确认',c,false),/需要操作权限或审批权限/);
  assert.match(send('确认',c,true,'retry'),/模拟后台已接收/);
  assert.equal(send('确认',c,true,'retry'),null);
  assert.match(send('查询 3 号机'),/运行/);
@@ -73,7 +73,7 @@ test('策略模式只影响新策略，过时模式票不可覆盖新选择',()=
   assert.equal(p.vote('picker','完全权限'),null);
   assert.match(p.strategy(3),/请在 10 分钟内确认/);
   assert.match(p.strategy(2),/模拟后台已接收/);
-  assert.match(p.handle({id:'x',operator:false,text:'改到完全权限'}),/仅指定/);
+  assert.match(p.handle({id:'x',operator:false,text:'改到完全权限'}),/需要审批权限/);
   assert.match(p.handle({id:'y',operator:true,text:'改到完全权限'}),/完全权限/);
   assert.match(p.strategy(3),/模拟后台已接收/);
   assert.match(p.handle({id:'z',operator:true,text:'拒绝',quoted:old}),/已拒绝/);
@@ -162,4 +162,29 @@ test('后台策略下发后，原提议及人工修改都可追踪来源',()=>{
   assert.match(reason,/样例预测.*来源策略：load-forecast-42/);
   const revised=plant.handle({id:'change',text:'改成 3 号机',quoted:proposal,operator:true});
   assert.match(plant.handle({id:'why2',text:'为什么',quoted:revised}),/工程师修改.*来源策略：load-forecast-42/);
+});
+
+test('口语化模式选择与查询、否定及账户授权分开处理',()=>{
+  for(const text of ['改权限','改权限吧','麻烦帮我改一下权限','可以切換一下審批模式嗎？','换个模式','更改權限'])
+    assert.equal(modeRequest(text),'pick',text);
+  for(const text of ['不要改权限','帮我修改张三的权限','我没有权限','别切换模式'])
+    assert.equal(modeRequest(text),undefined,text);
+  assert.equal(modeRequest('当前模式'),'show');
+  assert.equal(modeRequest('改到自动批准'),'自动批准');
+});
+
+test('按口语或同音输入切换到指定审批模式',()=>{
+  const plant=createPlant();
+  for(const [text,mode] of [
+    ['帮我改刀手动批准模式','手动批准'],
+    ['麻煩幫我把模式切換為自動審批模式吧','自动批准'],
+    ['请设置为完全权限模式','完全权限']
+  ]){
+    assert.equal(modeRequest(text),mode);
+    assert.match(plant.handle({id:text,text,role:'approver'}),new RegExp(mode));
+    assert.match(plant.handle({id:text+'?',text:'当前模式'}),new RegExp(mode));
+  }
+  for(const text of ['不要改刀自动批准模式','改到手动批准或自动批准','改成 3 号机'])
+    assert.equal(modeRequest(text),undefined);
+  assert.match(plant.handle({id:'viewer',text:'帮我改刀手动批准模式',role:'viewer'}),/需要审批权限/);
 });

@@ -26,7 +26,7 @@ test('群聊回放：漏提及、本人引用澄清、状态回读、权限和�
   await send('需要',quote);
   assert.match(replies.pop(),/2 号机停机/);
   await send('@99 启动 2 号机',{mentionedIds:['99@lid'],author:'other'});
-  assert.match(replies.pop(),/仅指定操作员/);
+  assert.match(replies.pop(),/需要操作权限或审批权限/);
   await send('@99 报告',{mentionedIds:['99@lid']});
   assert.match(replies.pop(),/命令 0 条/);
 });
@@ -101,4 +101,84 @@ test('粤语追问保留操作编号，引用另一张投票时先澄清',async(
   assert.match(replies[1],/唯一操作编号/);
   await handleIncoming({...msg,...quote,body:'點解？',id:{_serialized:'poll-why'}},ctx);
   assert.ok(replies[2].startsWith(b+' 的记录依据'));
+});
+
+test('单账号闲聊静默，明确模式指令、设备查询和显式测试仍可用',async()=>{
+  const replies=[],classified=[];
+  let polls=0;
+  const context={plant:createPlant(),group:'g',solo:true,aiEnabled:true,
+    interpret:async text=>{classified.push(text);return null;},
+    sendModePoll:()=>polls++,sendGroup:x=>replies.push(x),deliver:x=>replies.push(x)};
+  let seq=0;
+  const send=body=>handleIncoming({fromMe:true,to:'g',type:'chat',body,id:{_serialized:String(++seq)}},context);
+  for(const body of ['哈哈','今晚吃什么','收到','可以','为什么','👍']) await send(body);
+  assert.deepEqual(classified,[]);
+  assert.deepEqual(replies,[]);
+  await send('改权限');
+  assert.equal(polls,1);
+  await send('查询 2 号机');
+  assert.match(replies.pop(),/2 号机停机/);
+  await send('今天提到了二号机');
+  assert.deepEqual(classified,['今天提到了二号机']);
+  assert.deepEqual(replies,[]);
+  await send('/test 今天吃什么');
+  assert.match(replies.pop(),/没有识别/);
+});
+
+test('单账号模拟点名、真正的成员提及和点名他人分别路由',async()=>{
+  const replies=[],calls=[];
+  const ctx={plant:createPlant(),group:'g',solo:true,selfIds:['99@lid'],aiEnabled:true,
+    interpret:async text=>{calls.push(text);return null;},deliver:x=>replies.push(x),sendGroup:x=>replies.push(x)};
+  let seq=0;
+  const send=(body,mentionedIds=[])=>handleIncoming({fromMe:true,to:'g',type:'chat',body,mentionedIds,id:{_serialized:String(++seq)}},ctx);
+  await send('@小王 查询 2 号机');
+  for(const alias of ['@助手','@机器人','@botany']) await send(alias+' 查询 2 号机');
+  await send('帮我看二号机 @88',['88@lid']);
+  assert.deepEqual(replies,[]);
+  assert.deepEqual(calls,[]);
+  for(const body of ['@bot 查询 2 号机','＠BOT：查询 2 号机']){
+    await send(body);
+    assert.match(replies.pop(),/2 号机停机/);
+  }
+  await send('@99 查询 2 号机',['99@lid']);
+  assert.match(replies.pop(),/2 号机停机/);
+  await send('@bot 帮我看看');
+  assert.deepEqual(calls,['帮我看看']);
+  assert.match(replies.pop(),/没有识别/);
+});
+
+test('模糊请求由原发送人补全意图，选择启动仅生成提议',async()=>{
+  const plant=createPlant(), replies=[];
+  let seq=0;
+  const send=(body,author,solo=false)=>handleIncoming({type:'chat',from:'g',to:'g',fromMe:solo,body,author,
+    mentionedIds:body.startsWith('@99')?['99@lid']:[],id:{_serialized:String(++seq)}},
+    {plant,group:'g',solo,selfIds:['99@lid'],operators:new Set(['a']),sendGroup:x=>replies.push(x),deliver:x=>replies.push(x)});
+  await send('@bot 处理一下 2 号机','self',true);
+  assert.match(replies.pop(),/查 2 号机的状态/);
+  await send('查状态','self',true);
+  assert.match(replies.pop(),/2 号机停机/);
+  await send('@99 处理一下三号机','a');
+  assert.match(replies.pop(),/查 3 号机/);
+  await send('申请启动','b');
+  assert.deepEqual(replies,[]);
+  await send('申请启动','a');
+  assert.match(replies.pop(),/启动 3 号机.*确认/);
+  await send('申请启动','a');
+  assert.deepEqual(replies,[]);
+  assert.match(plant.handle({id:'end',text:'报告'}),/命令 0 条/);
+});
+
+test('现场引用机器人发出的提议可直接追问，其他成员消息和点名他人不会触发',async()=>{
+  const plant=createPlant(), proposal=plant.strategy(), replies=[];
+  plant.rememberOutgoing('proposal');
+  const ctx={plant,group:'g',solo:false,selfIds:['99@lid'],operators:new Set(),deliver:x=>replies.push(x)};
+  const send=(id,quote,extra={})=>handleIncoming({type:'chat',from:'g',author:'staff',id:{_serialized:id},
+    body:'为什么',hasQuotedMsg:true,getQuotedMessage:async()=>quote,...extra},ctx);
+  const quote={id:{_serialized:'proposal'},fromMe:true,body:proposal};
+  await send('other',{...quote,fromMe:false});
+  await send('unknown',{...quote,id:{_serialized:'unknown'}});
+  await send('mention',quote,{mentionedIds:['88@lid']});
+  assert.deepEqual(replies,[]);
+  await send('valid',quote);
+  assert.match(replies.pop(),/记录依据/);
 });

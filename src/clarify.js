@@ -9,6 +9,7 @@ export function createClarifier(interpret, ask, store) {
       pending.delete(id);
       if (item.prompt) store?.remove(id,item.prompt);
     }
+    if(store?.active && pending.get(sender)?.prompt && !store.active(pending.get(sender).prompt)) pending.delete(sender);
     const item = pending.get(sender);
     if (m.hasQuotedMsg) {
       if (!item?.prompt) return null;
@@ -20,12 +21,14 @@ export function createClarifier(interpret, ask, store) {
       if (store && !store.remove(sender,item.prompt)) return null;
       return item.until>Date.now() && answer === '需要' ? item.request : null;
     }
-    if (item || m.mentionedIds?.length || m.isForwarded || m.body.includes('@')) return null;
-    if (!language.cues.some(cue=>m.body.includes(cue))) return null;
+    if (item || m.mentionedIds?.length || m.isForwarded || /[@＠]/u.test(m.body)) return null;
+    const body=m.body.trim();
+    const fixed=/^(?:(?:查询|启动|停止)\s*[23]\s*号机|报告)$/u.test(body);
+    if (!fixed && (!interpret || !language.cues.some(cue=>body.includes(cue)))) return null;
     const entry = {until: Date.now()+300000};
     pending.set(sender,entry);
     try {
-      const request = await interpret(m.body);
+      const request = fixed ? body.replace(/([23])\s*号机/u,'$1 号机').replace(/(查询|启动|停止)\s*/u,'$1 ') : await interpret(body);
       if (typeof request!=='string' || !/^(查询|启动|停止) [23] 号机$|^报告$/u.test(request)) {
         pending.delete(sender);
         return null;

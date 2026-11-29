@@ -15,22 +15,63 @@ function isDirectInput(text) {
   return /^(查询|状态|启动|开启|关闭|停止)\s*[23]\s*号机$/u.test(text);
 }
 
-export async function handleIncoming(m,{plant,group,solo,selfIds,operators,aiEnabled,clarify,interpret,sendGroup,deliver,sendModePoll,isOutgoing}){
+export async function handleIncoming(m,{plant,group,solo,selfIds,operators,actorFor,roleFor,aiEnabled,clarify,interpret,sendGroup,deliver,sendModePoll,isOutgoing}){
   if(!plant || m.type!=='chat') return;
   if(solo){
     if(!m.fromMe || (m.id.remote!==group && m.to!==group) || await isOutgoing?.(m.id._serialized)) return;
   }else if(m.fromMe || m.from!==group) return;
   try{
-    let text=solo?m.body.trim().replace(/^[/／]test\s+/iu,''):addressedText(m.body,m.mentionedIds || [],selfIds);
-    if(text===null && aiEnabled) text=await clarify(m);
+    const mentioned=m.mentionedIds ?? [];
+    const nativeAddress=addressedText(m.body,mentioned,selfIds ?? []);
+    const body=m.body.trim();
+    const prefix=solo && body.match(/^(?:[/／]test|[@＠]bot)(?=$|[\s:：,，])[\s:：,，]*/iu);
+    if(solo && nativeAddress===null && (mentioned.length || (/^[@＠]/u.test(body) && !prefix))) return;
+    const explicitlyCalled=solo && (Boolean(prefix) || nativeAddress!==null);
+    let text=nativeAddress;
+    if(solo && text===null) text=prefix ? body.slice(prefix[0].length) : body;
+    const actor=solo?'self':(actorFor?.(m.author)??m.author);
+    const role=solo?'approver':roleFor?roleFor(actor):operators.has(actor)?'operator':'viewer';
+    const choice=(text ?? body).trim().replace(/[。！!]+$/u,'');
+    if(actor && !m.isForwarded && (!mentioned.length || nativeAddress!==null) &&
+       /^(?:查(?:看|询|詢)?[状狀][态態]|申请启动|申請啟動|启动|啟動|开机|開機|取消)$/u.test(choice)){
+      const reply=plant.handle({id:m.id._serialized,actor,role,text:choice,intentChoice:true,
+        quotedRequest:m.hasQuotedMsg?(await m.getQuotedMessage())?.id?._serialized:undefined});
+      if(reply) await deliver(reply);
+      return;
+    }
+    const vague=text?.match(/^(?:(?:请|請|麻烦|麻煩)?(?:帮我|幫我)?)?(?:处理|處理)(?:一下|下)?\s*([23二三])\s*[号號][机機][。！!？?]?$/u);
+    if(vague && actor){
+      const unit=['2','二'].includes(vague[1])?2:3;
+      const reply=plant.handle({id:m.id._serialized,text,actor,role,askUnit:unit});
+      if(reply){
+        const sent=await sendGroup(reply);
+        if(sent?.id?._serialized) plant.bindIntentPrompt(actor,m.id._serialized,sent.id._serialized);
+      }
+      return;
+    }
+    const q=m.hasQuotedMsg?await m.getQuotedMessage():null;
+    if(text===null && !m.isForwarded && !mentioned.length && !/[@＠]/u.test(body) &&
+       q?.fromMe && q.id?._serialized && plant.isOutgoing(q.id._serialized) &&
+       /操作编号[：:]\s*S[0-9a-f]{8}\b/iu.test(q.pollName || q.body || '')){
+      text=body;
+    }
+    if(text===null && clarify) text=await clarify(m);
     if(text===null) return;
     if(!text){await sendGroup('请告诉我想查询的设备或要处理的操作。');return;}
-    console.log('收到测试群消息',m.id._serialized,'发送人',m.author);
-    const q=m.hasQuotedMsg?await m.getQuotedMessage():null;
     text=pendingFollowup(text);
     const request=modeRequest(text);
+    // In self-test mode the operator and the bot share an account.
+    // Message ownership alone gives no indication who the operator is addressing.
+    if(solo && !explicitlyCalled && !request){
+      const quotedProposal=q?.fromMe && /S[0-9a-f]{8}\b/iu.test(q.pollName || q.body || '');
+      const social=/^(?:哈+|呵呵+|谢谢|謝謝|多谢|多謝|thanks|lol|[\p{Extended_Pictographic}\p{Emoji_Modifier}\uFE0F\u200D])+[！!。.～~\s]*$/iu;
+      const plantTopic=/(?:冷[站机機冻凍卻却]|[号號][机機]|[机機][组組]|[加開开停轉转][机機]|水[温溫泵塔]|[负負]荷|策略|[审審]批|运行报告|運行報告|(?:WCC|CH|CT|PCHWP|CWP)[-\s]*\d|S[0-9a-f]{8}\b)/iu;
+      if(social.test(text)) return;
+      if(!quotedProposal && !plantTopic.test(text) && !/^(?:报告|report|strategy(?: [23])?)$/iu.test(text)) return;
+    }
+    console.log('收到测试群消息',m.id._serialized,'发送人',m.author);
     if(request==='pick'){
-      if(!solo && !operators.has(m.author)){await deliver('仅指定操作员可修改模式。');return;}
+      if(role!=='approver'){await deliver('修改策略模式需要审批权限。');return;}
       await sendModePoll();
       return;
     }
@@ -45,11 +86,11 @@ export async function handleIncoming(m,{plant,group,solo,selfIds,operators,aiEna
         text=await interpret(text);
       } catch (error) {
         console.error('意图识别失败',error.message);
-        await sendGroup('暂时无法理解这条请求。可以使用明确指令，例如「查询 2 号机」。');
+        if(!solo || explicitlyCalled) await sendGroup('暂时无法理解这条请求。可以使用明确指令，例如「查询 2 号机」。');
         return;
       }
       if(!text){
-        if(solo) await sendGroup('这条消息没有识别成可处理的请求。可以说「查询 2 号机」或「启动 2 号机」。');
+        if(explicitlyCalled) await sendGroup('这条消息没有识别成可处理的请求。可以说「查询 2 号机」或「启动 2 号机」。');
         return;
       }
     }
@@ -58,7 +99,7 @@ export async function handleIncoming(m,{plant,group,solo,selfIds,operators,aiEna
       text=['为什么',...ids].join(' ');
     }
     const observation=typeof text==='object'?text:null;
-    const reply=plant.handle({id:m.id._serialized,text:observation?.original ?? text,observation,quoted:q?.fromMe?(q.pollName || q.body || ''):'',operator:solo || operators.has(m.author)});
+    const reply=plant.handle({id:m.id._serialized,text:observation?.original ?? text,observation,quoted:q?.fromMe?(q.pollName || q.body || ''):'',actor,role});
     if(reply) await deliver(reply);
   }catch(e){console.error('消息处理失败',e.message);}
 }
