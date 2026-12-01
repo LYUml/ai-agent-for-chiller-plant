@@ -1,3 +1,4 @@
+import {readInflux} from './influx.js';
 import {addressedText} from './mention.js';
 import {modeRequest} from './plant.js';
 
@@ -58,6 +59,14 @@ export async function handleIncoming(m,{plant,group,solo,selfIds,operators,actor
     if(text===null && clarify) text=await clarify(m);
     if(text===null) return;
     if(!text){await sendGroup('请告诉我想查询的设备或要处理的操作。');return;}
+    const telemetry=text.trim().match(/^(?:查(?:询|詢)?\s*)?influxdb\s*([23])\s*[号號][机機]$/iu);
+    if(telemetry){
+      let reply;
+      try {reply=await readInflux(Number(telemetry[1]));}
+      catch(error){reply=error.message;}
+      await sendGroup(reply);
+      return;
+    }
     text=pendingFollowup(text);
     const request=modeRequest(text);
     // In self-test mode the operator and the bot share an account.

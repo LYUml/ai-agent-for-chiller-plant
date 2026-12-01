@@ -8,3 +8,4 @@ WhatsApp Chat*/
 __pycache__/
 .venv/
 .promptfoo/
+.influx.env

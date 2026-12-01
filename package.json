@@ -4,11 +4,12 @@
   "description": "",
   "scripts": {
     "test": "node --test",
-    "start": "node --env-file-if-exists=.env src/whatsapp.js",
+    "start": "sh scripts/start-whatsapp.sh",
     "demo": "node scripts/demo.js",
     "understand": "node --env-file-if-exists=.env scripts/understand.js",
     "regression": "npm test && npm run understand -- --repeat",
-    "strategy:submit": "node --env-file-if-exists=.env scripts/submit-strategy.js"
+    "strategy:submit": "node --env-file-if-exists=.env scripts/submit-strategy.js",
+    "influx:query": "node scripts/influx-query.js"
   },
   "keywords": [],
   "author": "",
@@ -18,6 +19,7 @@
     "node": ">=24"
   },
   "dependencies": {
+    "@influxdata/influxdb-client": "^1.35.0",
     "qrcode-terminal": "^0.12.0",
     "whatsapp-web.js": "^1.34.8"
   }

@@ -7,7 +7,7 @@ try {
   const path=groupDatabasePath(process.env.TEST_GROUP_ID ?? '');
   if(!existsSync(path)) throw Error('Start the test group before submitting a strategy');
   const input=JSON.parse(readFileSync(0,'utf8'));
-  console.log(createPlant(path).submitStrategy(input));
+  console.log(createPlant(path,undefined,{live:true}).submitStrategy(input));
 } catch(error) {
   console.error(error.message);
   process.exitCode=1;

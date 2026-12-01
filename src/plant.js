@@ -15,14 +15,19 @@ export function modeRequest(text){
   if(target) return '完全权限';
 }
 // Single test group per database. Every reply and simulated write is transactional.
-export function createPlant(path = ':memory:', secondApproval = new Set()) {
+export function createPlant(path = ':memory:', secondApproval = new Set(), {live = false} = {}) {
   const db = new DatabaseSync(path);
   db.exec('PRAGMA busy_timeout=5000');
   db.exec(`CREATE TABLE IF NOT EXISTS messages(id TEXT PRIMARY KEY);
     CREATE TABLE IF NOT EXISTS ops(id TEXT PRIMARY KEY, unit INTEGER, action TEXT, status TEXT, reason TEXT);
-    CREATE TABLE IF NOT EXISTS points(unit INTEGER PRIMARY KEY, running INTEGER, sampled TEXT);
-    CREATE TABLE IF NOT EXISTS commands(op TEXT PRIMARY KEY, submitted TEXT);
-    INSERT OR IGNORE INTO points VALUES(2,0,CURRENT_TIMESTAMP),(3,0,CURRENT_TIMESTAMP);`);
+    `);
+  if(live){
+    db.exec('BEGIN IMMEDIATE; DROP TABLE IF EXISTS points; DROP TABLE IF EXISTS commands; COMMIT');
+  }else{
+    db.exec(`CREATE TABLE IF NOT EXISTS points(unit INTEGER PRIMARY KEY, running INTEGER, sampled TEXT);
+      CREATE TABLE IF NOT EXISTS commands(op TEXT PRIMARY KEY, submitted TEXT);
+      INSERT OR IGNORE INTO points VALUES(2,0,CURRENT_TIMESTAMP),(3,0,CURRENT_TIMESTAMP);`);
+  }
   if (!db.prepare('PRAGMA table_info(ops)').all().some(column => column.name === 'expires')) {
     db.exec('ALTER TABLE ops ADD COLUMN expires INTEGER');
   }
@@ -44,11 +49,12 @@ export function createPlant(path = ':memory:', secondApproval = new Set()) {
     const id = 'S'+randomUUID().slice(0,8);
     run("INSERT INTO ops(id,unit,action,status,reason,expires,source_strategy) VALUES(?,?,?,'待确认',?,min(unixepoch()+600,coalesce(?,unixepoch()+600)),?)",id,unit,action,reason,deadline,source);
     if(policy) run("INSERT INTO request_policy VALUES(?,?,?)",id,JSON.stringify(policy.authors),Number(policy.independent));
-    return `[模拟 · 操作编号：${id}] ${action} ${unit} 号机。${policy?.independent?'请另一位具有审批权限的成员确认。':''}依据：${reason}。${deadline ? "最迟于 "+new Date(Math.min(deadline*1000,Date.now()+600000)).toISOString()+" 确认。" : "请在 10 分钟内确认。"}回复「确认 ${id}」，或引用本消息拒绝、修改、追问。`;
+    return `[${live?"仅审批":"模拟"} · 操作编号：${id}] ${action} ${unit} 号机。${policy?.independent?'请另一位具有审批权限的成员确认。':''}依据：${reason}。${deadline ? "最迟于 "+new Date(Math.min(deadline*1000,Date.now()+600000)).toISOString()+" 确认。" : "请在 10 分钟内确认。"}回复「确认 ${id}」，或引用本消息拒绝、修改、追问。`;
   }
   db.exec("CREATE TABLE IF NOT EXISTS mode_setting(id INTEGER PRIMARY KEY, mode TEXT, revision INTEGER); INSERT OR IGNORE INTO mode_setting VALUES(1,'手动批准',0); CREATE TABLE IF NOT EXISTS mode_poll(message TEXT PRIMARY KEY, revision INTEGER, expires INTEGER)");
   const setting=()=>get('SELECT mode,revision FROM mode_setting WHERE id=1');
   function strategy(unit=2, messageId) {
+    if(live) return "示例策略已停用。";
     if(![2,3].includes(unit)) throw Error('Unsupported simulated unit');
     db.exec('BEGIN IMMEDIATE');
     try {
@@ -60,13 +66,13 @@ export function createPlant(path = ':memory:', secondApproval = new Set()) {
     }catch(error){db.exec('ROLLBACK');throw error;}
   }
   function newStrategy(unit,action='启动',reason='样例预测显示下一小时负荷上升，当前 '+unit+' 号机停机', deadline=null, source=null) {
-    const p=get('SELECT * FROM points WHERE unit=?',unit);
-    if(p.running===Number(action==='启动')) return '模拟策略检查：'+unit+' 号机已达目标，无需'+action+'。';
+    const p=live?null:get('SELECT * FROM points WHERE unit=?',unit);
+    if(p && p.running===Number(action==='启动')) return '模拟策略检查：'+unit+' 号机已达目标，无需'+action+'。';
     const {mode}=setting();
     const proposal=draft(unit,action,reason,deadline,source);
     if(mode==='手动批准' || (mode==='自动批准' && (unit!==2 || action!=='启动'))) return proposal+' 策略模式：'+mode;
     const id=proposal.match(/S[0-9a-f]{8}/)[0];
-    return '模拟策略（'+mode+'）：'+route({text:'确认 '+id,operator:true});
+    return (live?'策略（':'模拟策略（')+mode+'）：'+route({text:'确认 '+id,operator:true});
 
   }
   db.exec('CREATE TABLE IF NOT EXISTS intent_choices(actor TEXT PRIMARY KEY, request TEXT, unit INTEGER, expires INTEGER)');
@@ -83,11 +89,12 @@ export function createPlant(path = ':memory:', secondApproval = new Set()) {
       text=(text.startsWith('查')?'查询 ':'启动 ')+pending.unit+' 号机';
     }
     if(observation?.intent==='need'){
-      return '当前模拟后台没有实时负荷和可用容量数据，无法判断是否需要加机。可以查询机组状态或引用一条策略查看当次依据。';
+      return '当前没有实时负荷和可用容量数据，无法判断是否需要加机。可以查询机组状态或引用一条策略查看当次依据。';
     }
     if(observation?.intent==='feedback'){
       if(role==='viewer') return '你当前拥有只读权限，可以查询设备状态。记录现场反馈需要操作权限。';
       run('INSERT INTO feedback VALUES(?,?)',id,text+' '+quoted);
+      if(live) return '已记录现场反馈。';
       const point=get('SELECT running,sampled FROM points WHERE unit=?',observation.unit);
       return point
         ? '已记录现场反馈。模拟点位显示 '+observation.unit+' 号机'+(point.running?'运行':'停机')+'，采样时间 '+point.sampled+' UTC。'
@@ -107,9 +114,11 @@ export function createPlant(path = ':memory:', secondApproval = new Set()) {
     const body=t.replace(/S[0-9a-f]{8}\b/gi,'').trim();
     const unit=body.match(/([23])\s*号机/);
     if (/^(查询|状态|现在|.*开了吗)/.test(body) && unit) {
+      if(live) return 'influx-read:'+unit[1];
       const p=get('SELECT * FROM points WHERE unit=?',+unit[1]);
       return `模拟点位：${p.unit} 号机${p.running?'运行':'停机'}，采样时间 ${p.sampled} UTC。`;
     }
+    if(live && /^(报告|report)$/i.test(body)) return 'influx-read:report';
     if (/^(报告|report)$/i.test(body)) return '模拟运行报告：'+db.prepare('SELECT * FROM points ORDER BY unit').all().map(p=>p.unit+' 号机'+(p.running?'运行':'停机')).join('，')+'；累计模拟命令 '+get('SELECT count(*) n FROM commands').n+' 条。';
     const direct=body.match(/^(启动|开启|关闭|停止)\s*([23])\s*号机$/);
     if(direct){
@@ -137,9 +146,10 @@ export function createPlant(path = ':memory:', secondApproval = new Set()) {
     if(/^(暂缓|先别)/.test(body)) {status('暂缓');return '已暂缓 '+op.id+(/为什么/.test(body)?'。记录依据：'+op.reason:'');}
     if(body==='拒绝') {status('已拒绝');return '已拒绝 '+op.id;}
     if(/^(修改为|改成)\s*[23]\s*号机$/.test(body)) {status('已替换');return draft(+unit[1],op.action,'工程师修改了待确认操作的目标设备',op.expires,op.source_strategy,policy || secondApproval.has(op.action)?{authors:[...new Set([...authors,actor].filter(Boolean))],independent:Boolean(policy?.independent || secondApproval.has(op.action))}:null);}
-    const p=get('SELECT * FROM points WHERE unit=?',op.unit);
-    if(body.startsWith('已经手动')) {run('INSERT INTO feedback VALUES(?,?)',id,text+' '+quoted);status('暂缓');return '已暂缓并记录现场反馈；模拟点位显示'+(p.running?'运行':'停机')+'，请核对。';}
+    const p=live?null:get('SELECT * FROM points WHERE unit=?',op.unit);
+    if(body.startsWith('已经手动')) {run('INSERT INTO feedback VALUES(?,?)',id,text+' '+quoted);status('暂缓');if(live) return '已暂缓并记录现场反馈。';return '已暂缓并记录现场反馈；模拟点位显示'+(p.running?'运行':'停机')+'，请核对。';}
     if(body!=='确认') return '请明确回复「确认 '+op.id+'」、拒绝、暂缓或改成 3 号机。';
+    if(live){status('已批准（未执行）');return op.id+' 已批准。设备控制尚未接入，未下发指令。';}
     // A confirmed target supersedes earlier conflicting proposals, even when
     // the unit already has the requested state. A draft alone changes nothing.
     run(`UPDATE ops SET status='已被后续确认取代'

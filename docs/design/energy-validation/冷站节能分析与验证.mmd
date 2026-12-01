@@ -1,0 +1,55 @@
+---
+config:
+  theme: base
+  themeVariables:
+    background: "#161a1a"
+    primaryColor: "#181919"
+    primaryTextColor: "#f3f4f4"
+    primaryBorderColor: "#404343"
+    lineColor: "#959e9e"
+    clusterBkg: "#1f2323"
+    clusterBorder: "#343838"
+    titleColor: "#f3f4f4"
+    edgeLabelBackground: "#1f2323"
+    fontFamily: "Arial, PingFang SC, Microsoft YaHei, sans-serif"
+    fontSize: "15px"
+  flowchart:
+    htmlLabels: false
+    curve: stepAfter
+    wrappingWidth: 320
+    nodeSpacing: 30
+    rankSpacing: 36
+    subGraphTitleMargin:
+      top: 6
+      bottom: 10
+    diagramPadding: 20
+---
+flowchart TD
+  accTitle: 冷站节能分析与验证流程
+  accDescr: 第四页从运行数据分析冷站现状，评估节能潜力并生成报告。第五页为最后的 Method / Validation 阶段，用相似日或机器学习模型验证节能量。
+  subgraph STATUS["P4 ｜ 运行数据与冷站现状"]
+    PRE("预处理冷站运行数据") --> QA("检查数据质量")
+    QA -->|数据可用| STATE("分析冷站现状<br/>当前控制策略 · 设备运行状态 · 能耗水平")
+    QA -->|数据不足| GAP("标出缺失数据与受限的分析项")
+  end
+
+  subgraph REPORT["P4 ｜ 节能潜力评估与报告"]
+    STRAT("识别可采用的节能策略") --> EST("估算各策略的节能量")
+    EST --> REVIEW("核查方案的可靠性")
+    REVIEW --> DRAFT("生成节能报告")
+    TEMPLATE("用户提供的报告模板") -.-> DRAFT
+    DRAFT --> CHECK("核对报告中的数据是否一致")
+  end
+
+  subgraph VALID["P5 ｜ Method / Validation"]
+    MV("M&V · 节能量测量与验证<br/>预处理验证期数据")
+    MV --> REF("方法 A · 相似日对比<br/>选取历史相似日作为参考")
+    MV --> MODEL("方法 B · 机器学习模型<br/>检查模型精度")
+    REF --> BASEA("取参考日能耗")
+    MODEL --> BASEB("估算当日工况下的基线能耗")
+    BASEA --> SAV("计算当日节能量<br/>参考或基线能耗 − 当日实际能耗")
+    BASEB --> SAV
+  end
+
+  STATE --> STRAT
+  CHECK --> VALID

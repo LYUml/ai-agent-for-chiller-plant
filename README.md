@@ -93,7 +93,7 @@ Use `暂缓` to hold a proposal or `拒绝` to reject it. To confirm without quo
 
 Group mode persists simulated plant records in a per-group SQLite database under `data/`. The WhatsApp session persists under `.wwebjs_auth/`. Session and database paths resolve from the project location. A sender can answer a pending clarification within five minutes even after a restart. Restart the process after a disconnect. Poll decisions and their outgoing acknowledgements are stored together so an interrupted acknowledgement can be retried. A crash after delivery but before acknowledgement bookkeeping can repeat a receipt. Command execution is deduplicated by operation. Offline chat messages are not replayed.
 
-The simulator updates its own telemetry when it accepts a command. Live equipment control and InfluxDB readback are future integration points.
+The simulator updates its own telemetry when it accepts a command. Live equipment control is a future integration point.
 
 ## Upstream references
 
@@ -140,3 +140,15 @@ requires confirmation. Supported actions are `启动` and `停止` on units 2 an
 Only starting unit 2 qualifies for the demo auto-approval rule. A duplicate ID
 with different data is rejected. Submission requires local filesystem access
 to the simulator database.
+
+## Read-only InfluxDB queries
+
+For a Flux-enabled InfluxDB v2 server, create a local `.influx.env` in the
+repository root. Set INFLUX_URL, INFLUX_TOKEN (bucket read permission),
+INFLUX_ORG and INFLUX_BUCKET. Run `npm run influx:query` to verify bucket
+access and list recent measurements. For point reads, also set
+INFLUX_MEASUREMENT, INFLUX_FIELD, INFLUX_UNIT_TAG and the corresponding
+INFLUX_UNIT_2 or INFLUX_UNIT_3 tag value. Run `npm run influx:query -- 3`
+or mention the bot and send `查 InfluxDB 3 号机`. The reply contains the raw
+field value and timestamp. Group status and report queries read InfluxDB power points. Run/stop feedback is unverified. Group approvals are recorded without issuing equipment commands. The offline demo uses a separate in-memory simulator.
+Configuration is loaded on each explicit InfluxDB query.

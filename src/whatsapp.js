@@ -1,3 +1,4 @@
+import {resolvePlantReply} from './influx.js';
 import {loadAccess} from './access.js';
 import {createGroupMessages} from './group-messages.js';
 import {authDirectory, dataDirectory, groupDatabasePath} from './storage.js';
@@ -41,6 +42,8 @@ client.on('qr',code=>qr.generate(code,{small:true}));
 client.on('ready',async()=>{
   if(readyStarted) return;
   readyStarted=true;
+  client.pupBrowser.once('disconnected',()=>void shutdown(75));
+  client.pupPage.once('close',()=>void shutdown(75));
   console.log('WhatsApp ready');
   if(group && groupName){
     const target=await client.getChatById(group);
@@ -64,27 +67,25 @@ client.on('ready',async()=>{
     }catch{console.warn('仅使用当前账号标识匹配提及');}
   }
   if(!solo) await access.resolveAccounts(id=>client.getContactLidAndPhone(id));
-  plant=createPlant(groupDatabasePath(group),access.secondApproval);
+  plant=createPlant(groupDatabasePath(group),access.secondApproval,{live:true});
   clarify=createClarifier(process.env.DEEPSEEK_API_KEY?interpret:null,(sender,request,quotedMessageId)=>sendGroup(
     new wa.Poll('需要助手处理「'+request+'」吗？仅原发言人可决定，5 分钟有效。',
       ['需要助手处理','不用'],{allowMultipleAnswers:false}),{quotedMessageId}),plant.clarifications);
-  if(solo){
-    plant.restoreFirstSoloModeVote();
-    await client.pupPage.exposeFunction('onSoloGroupText',data=>onChat(new wa.Message(client,data)));
-    await client.pupPage.evaluate(target=>{
-      const forward=msg=>{
-        if(msg.isNewMsg && msg.type==='chat' && msg.id.fromMe && msg.id.remote.toString()===target)
-          void window.onSoloGroupText(window.WWebJS.getMessageModel(msg));
-      };
-      const {Msg}=window.require('WAWebCollections');
-      Msg.on('add',forward);
-      Msg.on('add',msg=>{
-        if(msg.isNewMsg && msg.type==='ciphertext') msg.once('change:type',()=>forward(msg));
-      });
-    },group);
-  }
+  if(solo) plant.restoreFirstSoloModeVote();
+  await client.pupPage.exposeFunction('onConfiguredGroupText',data=>onChat(new wa.Message(client,data)));
+  await client.pupPage.evaluate((target,fromSelf)=>{
+    const forward=msg=>{
+      if(msg.isNewMsg && msg.type==='chat' && Boolean(msg.id.fromMe)===fromSelf && msg.id.remote.toString()===target)
+        void window.onConfiguredGroupText(window.WWebJS.getMessageModel(msg));
+    };
+    const {Msg}=window.require('WAWebCollections');
+    Msg.on('add',msg=>{
+      if(msg.type==='ciphertext') msg.once('change:type',()=>forward(msg));
+      else forward(msg);
+    });
+  },group,solo);
   void reconcilePolls();
-  console.log('已连接测试群。终端输入 strategy 推送模拟策略。');
+  console.log('已连接测试群。当前模式：'+(solo?'单账号测试':'多账号群聊'));
   createInterface({input:process.stdin}).on('line',async line=>{
     if(solo && line.trim()==='mode-poll') try {await sendModePoll();}catch(e){console.error(e.message);}
     if(line.trim()==='strategy') try {await deliver(plant.strategy(),sendStrategy);}catch(e){console.error(e.message);}
@@ -96,7 +97,6 @@ const sendGroup=messages.send;
 function sendStrategy(content){
   return sendGroup(typeof content==='string'?'*冷站策略建议*\n'+content:content);
 }
-if(!solo) client.on('message',onChat);
 function onChat(m){
   const reply=async(content,options)=>{
     // A new outgoing message from the same account is quotable after server acknowledgement.
@@ -115,12 +115,12 @@ function onChat(m){
 }
 async function sendModePoll(send=sendGroup){
       const {mode,revision}=plant.setting();
-      const sent=await send(new wa.Poll('切换模拟策略模式（当前：'+mode+'）',MODES,{allowMultipleAnswers:false}));
+      const sent=await send(new wa.Poll('切换策略模式（当前：'+mode+'）',MODES,{allowMultipleAnswers:false}));
       plant.bindModePoll(sent.id._serialized,revision);
   console.log('模式投票已发送并绑定');
 }
 async function deliver(reply,send=sendGroup,quotedMessageId){
-  return deliverReply(plant,reply,send,(title,options)=>
+  return deliverReply(plant,await resolvePlantReply(reply),send,(title,options)=>
     new wa.Poll(title,options,{allowMultipleAnswers:false}),quotedMessageId);
 }
 
@@ -174,7 +174,7 @@ async function shutdown(code){
   stopping=true;
   const timeout=setTimeout(()=>process.exit(code),5000);
   timeout.unref();
-  try {await client.destroy();} finally {process.exit(code);}
+  try {await client.destroy();} catch(error){console.error('关闭会话时：',error.message);} finally {process.exit(code);}
 }
 process.once('SIGINT',()=>void shutdown(0));
 process.once('SIGTERM',()=>void shutdown(0));
