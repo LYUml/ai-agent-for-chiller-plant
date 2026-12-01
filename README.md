@@ -66,7 +66,7 @@ The Chinese examples below are literal inputs.
 
 Only the original sender can accept the intervention poll. Acceptance resumes the request with their role. A start or stop still creates a separate approval proposal. A vote for “不用” quietly closes the question.
 
-[Open the offline two-diagram briefing](docs/design/冷站Agent汇报.html).
+[View the chiller plant research workflow](docs/design/冷站科研流程-纵向图标版.png) · [Editable draw.io source](docs/design/冷站科研流程-纵向图标版.drawio)
 
 | Interaction | What to do | Expected result |
 | --- | --- | --- |
@@ -87,7 +87,7 @@ Use `暂缓` to hold a proposal or `拒绝` to reject it. To confirm without quo
 | [scripts](scripts) | CLI tools for strategy submission, demo replay, and language checks |
 | [kb](kb) and [eval](eval) | Plant vocabulary, synthetic language cases, and evaluation tools |
 | [test/plant.test.js](test/plant.test.js) | Checks for ambiguous confirmations, revisions, operator permissions, duplicate delivery, and state readback |
-| [docs/design](docs/design) and [docs/reference](docs/reference) | Interaction flowchart and original project materials |
+| [docs/design](docs/design) and [docs/reference](docs/reference) | Research workflow diagram and original project materials |
 
 ## Persistence and integration scope
 
