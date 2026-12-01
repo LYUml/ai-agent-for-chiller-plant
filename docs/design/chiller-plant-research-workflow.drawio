@@ -22,57 +22,57 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 -->
-  <diagram id="layout" name="框架排布">
+  <diagram id="layout" name="Research workflow">
     <mxGraphModel page="1" pageWidth="1530" pageHeight="1630" grid="1" gridSize="8" background="#ffffff">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="p4panel" value="" parent="1" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=19;fontStyle=0;align=center;spacingLeft=0;fillColor=#DDF1FA;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
+        <mxCell id="p4panel" value="" parent="1" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=19;fontStyle=0;align=center;spacingLeft=0;fillColor=#DDF1FA;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
           <mxGeometry x="16" y="453" width="462" height="1131" as="geometry" />
         </mxCell>
-        <mxCell id="p5panel" value="" parent="1" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=19;fontStyle=0;align=center;spacingLeft=0;fillColor=#DCF2E9;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
+        <mxCell id="p5panel" value="" parent="1" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=19;fontStyle=0;align=center;spacingLeft=0;fillColor=#DCF2E9;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
           <mxGeometry x="486" y="453" width="462" height="1131" as="geometry" />
         </mxCell>
-        <mxCell id="title" value="冷站节能分析与验证" parent="1" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=41;fontStyle=1;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
-          <mxGeometry x="26" y="16" width="1100" height="78" as="geometry" />
+        <mxCell id="title" value="Chiller Plant Energy Savings Assessment and Verification" parent="1" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=41;fontStyle=1;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
+          <mxGeometry x="26" y="16" width="1480" height="78" as="geometry" />
         </mxCell>
-        <mxCell id="input" value="" parent="1" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=19;fontStyle=0;align=center;spacingLeft=0;fillColor=#F0F2F5;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
+        <mxCell id="input" value="" parent="1" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=19;fontStyle=0;align=center;spacingLeft=0;fillColor=#F0F2F5;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
           <mxGeometry x="210" y="128" width="505" height="100" as="geometry" />
         </mxCell>
         <mxCell id="input-icon" value="" parent="input" vertex="1" style="shape=image;aspect=fixed;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiBmaWxsPSIjMjYzODQ4Ij48cGF0aCBkPSJNMjE2LDgwYzAsMjYuNTEtMzkuNCw0OC04OCw0OFM0MCwxMDYuNTEsNDAsODBzMzkuNC00OCw4OC00OFMyMTYsNTMuNDksMjE2LDgwWiIgZmlsbD0iIzhEQzhFOSIgb3BhY2l0eT0iMSIvPjxwYXRoIGQ9Ik0xMjgsMjRDNzQuMTcsMjQsMzIsNDguNiwzMiw4MHY5NmMwLDMxLjQsNDIuMTcsNTYsOTYsNTZzOTYtMjQuNiw5Ni01NlY4MEMyMjQsNDguNiwxODEuODMsMjQsMTI4LDI0Wm04MCwxMDRjMCw5LjYyLTcuODgsMTkuNDMtMjEuNjEsMjYuOTJDMTcwLjkzLDE2My4zNSwxNTAuMTksMTY4LDEyOCwxNjhzLTQyLjkzLTQuNjUtNTguMzktMTMuMDhDNTUuODgsMTQ3LjQzLDQ4LDEzNy42Miw0OCwxMjhWMTExLjM2YzE3LjA2LDE1LDQ2LjIzLDI0LjY0LDgwLDI0LjY0czYyLjk0LTkuNjgsODAtMjQuNjRaTTY5LjYxLDUzLjA4Qzg1LjA3LDQ0LjY1LDEwNS44MSw0MCwxMjgsNDBzNDIuOTMsNC42NSw1OC4zOSwxMy4wOEMyMDAuMTIsNjAuNTcsMjA4LDcwLjM4LDIwOCw4MHMtNy44OCwxOS40My0yMS42MSwyNi45MkMxNzAuOTMsMTE1LjM1LDE1MC4xOSwxMjAsMTI4LDEyMHMtNDIuOTMtNC42NS01OC4zOS0xMy4wOEM1NS44OCw5OS40Myw0OCw4OS42Miw0OCw4MFM1NS44OCw2MC41Nyw2OS42MSw1My4wOFpNMTg2LjM5LDIwMi45MkMxNzAuOTMsMjExLjM1LDE1MC4xOSwyMTYsMTI4LDIxNnMtNDIuOTMtNC42NS01OC4zOS0xMy4wOEM1NS44OCwxOTUuNDMsNDgsMTg1LjYyLDQ4LDE3NlYxNTkuMzZjMTcuMDYsMTUsNDYuMjMsMjQuNjQsODAsMjQuNjRzNjIuOTQtOS42OCw4MC0yNC42NFYxNzZDMjA4LDE4NS42MiwyMDAuMTIsMTk1LjQzLDE4Ni4zOSwyMDIuOTJaIi8+PC9zdmc+;">
           <mxGeometry x="14" y="21" width="58" height="58" as="geometry" />
         </mxCell>
-        <mxCell id="inputtitle" value="冷站运行数据" parent="input" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=22;fontStyle=1;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#213441;">
+        <mxCell id="inputtitle" value="Plant operating data" parent="input" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=22;fontStyle=1;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#213441;">
           <mxGeometry x="80" y="7" width="421" height="45" as="geometry" />
         </mxCell>
-        <mxCell id="inputbody" value="读取历史点位，按采样时间对齐。" parent="input" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=17;fontStyle=0;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#425967;">
+        <mxCell id="inputbody" value="Align historical sensor readings by timestamp." parent="input" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=17;fontStyle=0;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#425967;">
           <mxGeometry x="80" y="49" width="421" height="48" as="geometry" />
         </mxCell>
-        <mxCell id="qa" value="" parent="1" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=19;fontStyle=0;align=center;spacingLeft=0;fillColor=#F0F2F5;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
+        <mxCell id="qa" value="" parent="1" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=19;fontStyle=0;align=center;spacingLeft=0;fillColor=#F0F2F5;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
           <mxGeometry x="210" y="279" width="505" height="106" as="geometry" />
         </mxCell>
         <mxCell id="qa-icon" value="" parent="qa" vertex="1" style="shape=image;aspect=fixed;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiBmaWxsPSIjMjYzODQ4Ij48cGF0aCBkPSJNMjA4LDQ4VjIxNmE4LDgsMCwwLDEtOCw4SDU2YTgsOCwwLDAsMS04LThWNDhhOCw4LDAsMCwxLDgtOEg5NmEzOS44MywzOS44MywwLDAsMC04LDI0djhoODBWNjRhMzkuODMsMzkuODMsMCwwLDAtOC0yNGg0MEE4LDgsMCwwLDEsMjA4LDQ4WiIgZmlsbD0iIzg5Q0VCMyIgb3BhY2l0eT0iMSIvPjxwYXRoIGQ9Ik0xNjgsMTUyYTgsOCwwLDAsMS04LDhIOTZhOCw4LDAsMCwxLDAtMTZoNjRBOCw4LDAsMCwxLDE2OCwxNTJabS04LTQwSDk2YTgsOCwwLDAsMCwwLDE2aDY0YTgsOCwwLDAsMCwwLTE2Wm01Ni02NFYyMTZhMTYsMTYsMCwwLDEtMTYsMTZINTZhMTYsMTYsMCwwLDEtMTYtMTZWNDhBMTYsMTYsMCwwLDEsNTYsMzJIOTIuMjZhNDcuOTIsNDcuOTIsMCwwLDEsNzEuNDgsMEgyMDBBMTYsMTYsMCwwLDEsMjE2LDQ4Wk05Niw2NGg2NGEzMiwzMiwwLDAsMC02NCwwWk0yMDAsNDhIMTczLjI1QTQ3LjkzLDQ3LjkzLDAsMCwxLDE3Niw2NHY4YTgsOCwwLDAsMS04LDhIODhhOCw4LDAsMCwxLTgtOFY2NGE0Ny45Myw0Ny45MywwLDAsMSwyLjc1LTE2SDU2VjIxNkgyMDBaIi8+PC9zdmc+;">
           <mxGeometry x="14" y="24" width="58" height="58" as="geometry" />
         </mxCell>
-        <mxCell id="qatitle" value="共享数据质量检查" parent="qa" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=22;fontStyle=1;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#213441;">
+        <mxCell id="qatitle" value="Shared data quality checks" parent="qa" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=22;fontStyle=1;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#213441;">
           <mxGeometry x="80" y="7" width="421" height="45" as="geometry" />
         </mxCell>
-        <mxCell id="qabody" value="统一时间、单位与设备范围，标记缺测和异常。" parent="qa" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=17;fontStyle=0;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#425967;">
+        <mxCell id="qabody" value="Align timestamps, units and equipment coverage.&#10;Flag missing readings and outliers." parent="qa" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=17;fontStyle=0;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#425967;">
           <mxGeometry x="80" y="49" width="421" height="54" as="geometry" />
         </mxCell>
         <mxCell id="pre" edge="1" parent="1" source="input" target="qa" style="edgeStyle=none;rounded=0;exitX=0.5;exitY=1;entryX=0.5;entryY=0;endArrow=block;endSize=8;strokeWidth=1.8;strokeColor=#203544;dashed=0;dashPattern=5 4;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="q4" value="" parent="1" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=19;fontStyle=0;align=center;spacingLeft=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
+        <mxCell id="q4" value="" parent="1" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=19;fontStyle=0;align=center;spacingLeft=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
           <mxGeometry x="32" y="469" width="430" height="123" as="geometry" />
         </mxCell>
         <mxCell id="q4-icon" value="" parent="q4" vertex="1" style="shape=image;aspect=fixed;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiBmaWxsPSIjMjYzODQ4Ij48cGF0aCBkPSJNOTYsMjQwbDE2LTgwTDQ4LDEzNiwxNjAsMTYsMTQ0LDk2bDY0LDI0WiIgZmlsbD0iI0Y0QkU2OCIgb3BhY2l0eT0iMSIvPjxwYXRoIGQ9Ik0yMTUuNzksMTE4LjE3YTgsOCwwLDAsMC01LTUuNjZMMTUzLjE4LDkwLjlsMTQuNjYtNzMuMzNhOCw4LDAsMCwwLTEzLjY5LTdsLTExMiwxMjBhOCw4LDAsMCwwLDMsMTNsNTcuNjMsMjEuNjFMODguMTYsMjM4LjQzYTgsOCwwLDAsMCwxMy42OSw3bDExMi0xMjBBOCw4LDAsMCwwLDIxNS43OSwxMTguMTdaTTEwOS4zNywyMTRsMTAuNDctNTIuMzhhOCw4LDAsMCwwLTUtOS4wNkw2MiwxMzIuNzFsODQuNjItOTAuNjZMMTM2LjE2LDk0LjQzYTgsOCwwLDAsMCw1LDkuMDZsNTIuOCwxOS44WiIvPjwvc3ZnPg==;">
           <mxGeometry x="14" y="32" width="58" height="58" as="geometry" />
         </mxCell>
-        <mxCell id="q4title" value="P4   节能潜力评估" parent="q4" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=22;fontStyle=1;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#213441;">
+        <mxCell id="q4title" value="P4 Assess savings potential" parent="q4" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=22;fontStyle=1;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#213441;">
           <mxGeometry x="80" y="7" width="346" height="45" as="geometry" />
         </mxCell>
-        <mxCell id="q4body" value="运行工况、控制记录和能耗数据&#10;能否支持目标策略的节能估算？" parent="q4" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=17;fontStyle=0;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#425967;">
+        <mxCell id="q4body" value="Can operating conditions, control logs and&#10;energy use support a savings estimate for&#10;the proposed strategy?" parent="q4" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=17;fontStyle=0;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#425967;">
           <mxGeometry x="80" y="49" width="346" height="71" as="geometry" />
         </mxCell>
         <mxCell id="branchq4" edge="1" parent="1" source="qa" target="q4" style="edgeStyle=none;rounded=0;exitX=0.5;exitY=1;entryX=0.5;entryY=0;endArrow=block;endSize=8;strokeWidth=1.8;strokeColor=#203544;dashed=0;dashPattern=5 4;">
@@ -83,16 +83,16 @@ SOFTWARE.
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="q5" value="" parent="1" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=19;fontStyle=0;align=center;spacingLeft=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
+        <mxCell id="q5" value="" parent="1" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=19;fontStyle=0;align=center;spacingLeft=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
           <mxGeometry x="502" y="469" width="430" height="123" as="geometry" />
         </mxCell>
         <mxCell id="q5-icon" value="" parent="q5" vertex="1" style="shape=image;aspect=fixed;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiBmaWxsPSIjMjYzODQ4Ij48cGF0aCBkPSJNMjMyLDE1MnYyNGE4LDgsMCwwLDEtOCw4SDMyYTgsOCwwLDAsMS04LThWMTUzLjEzQzI0LDk1LjY1LDcwLjE1LDQ4LjIsMTI3LjYzLDQ4QTEwNCwxMDQsMCwwLDEsMjMyLDE1MloiIGZpbGw9IiM4OUNFQjMiIG9wYWNpdHk9IjEiLz48cGF0aCBkPSJNMjA3LjA2LDcyLjY3QTExMS4yNCwxMTEuMjQsMCwwLDAsMTI4LDQwaC0uNEM2Ni4wNyw0MC4yMSwxNiw5MSwxNiwxNTMuMTNWMTc2YTE2LDE2LDAsMCwwLDE2LDE2SDIyNGExNiwxNiwwLDAsMCwxNi0xNlYxNTJBMTExLjI1LDExMS4yNSwwLDAsMCwyMDcuMDYsNzIuNjdaTTIyNCwxNzZIMTE5LjcxbDU0Ljc2LTc1LjNhOCw4LDAsMCwwLTEyLjk0LTkuNDJMOTkuOTIsMTc2SDMyVjE1My4xM2MwLTMuMDguMTUtNi4xMi40My05LjEzSDU2YTgsOCwwLDAsMCwwLTE2SDM1LjI3YzEwLjMyLTM4Ljg2LDQ0LTY4LjI0LDg0LjczLTcxLjY2VjgwYTgsOCwwLDAsMCwxNiwwVjU2LjMzQTk2LjE0LDk2LjE0LDAsMCwxLDIyMSwxMjhIMjAwYTgsOCwwLDAsMCwwLDE2aDIzLjY3Yy4yMSwyLjY1LjMzLDUuMzEuMzMsOFoiLz48L3N2Zz4=;">
           <mxGeometry x="14" y="32" width="58" height="58" as="geometry" />
         </mxCell>
-        <mxCell id="q5title" value="P5   节能量测量与验证" parent="q5" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=22;fontStyle=1;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#213441;">
+        <mxCell id="q5title" value="P5 Measure and verify savings" parent="q5" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=22;fontStyle=1;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#213441;">
           <mxGeometry x="80" y="7" width="346" height="45" as="geometry" />
         </mxCell>
-        <mxCell id="q5body" value="验证期是否有实测能耗，&#10;且能建立至少一种可比基线？" parent="q5" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=17;fontStyle=0;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#425967;">
+        <mxCell id="q5body" value="Is measured energy use available for the&#10;reporting period? Can we establish a&#10;comparable baseline?" parent="q5" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=17;fontStyle=0;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#425967;">
           <mxGeometry x="80" y="49" width="346" height="71" as="geometry" />
         </mxCell>
         <mxCell id="branchq5" edge="1" parent="1" source="qa" target="q5" style="edgeStyle=none;rounded=0;exitX=0.5;exitY=1;entryX=0.5;entryY=0;endArrow=block;endSize=8;strokeWidth=1.8;strokeColor=#203544;dashed=0;dashPattern=5 4;">
@@ -103,16 +103,16 @@ SOFTWARE.
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="gap4" value="" parent="1" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=19;fontStyle=0;align=center;spacingLeft=0;fillColor=#FFF8E9;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
+        <mxCell id="gap4" value="" parent="1" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=19;fontStyle=0;align=center;spacingLeft=0;fillColor=#FFF8E9;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
           <mxGeometry x="197" y="635" width="265" height="99" as="geometry" />
         </mxCell>
         <mxCell id="gap4-icon" value="" parent="gap4" vertex="1" style="shape=image;aspect=fixed;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiBmaWxsPSIjMjYzODQ4Ij48cGF0aCBkPSJNMjA4LDg4djI0SDY5Ljc3YTgsOCwwLDAsMC03LjU5LDUuNDdMMzIsMjA4VjY0YTgsOCwwLDAsMSw4LThIOTMuMzNhOCw4LDAsMCwxLDQuOCwxLjZMMTI4LDgwaDcyQTgsOCwwLDAsMSwyMDgsODhaIiBmaWxsPSIjRjRCRTY4IiBvcGFjaXR5PSIxIi8+PHBhdGggZD0iTTI0NSwxMTAuNjRBMTYsMTYsMCwwLDAsMjMyLDEwNEgyMTZWODhhMTYsMTYsMCwwLDAtMTYtMTZIMTMwLjY3TDEwMi45NCw1MS4yYTE2LjE0LDE2LjE0LDAsMCwwLTkuNi0zLjJINDBBMTYsMTYsMCwwLDAsMjQsNjRWMjA4YTgsOCwwLDAsMCw4LDhIMjExLjFhOCw4LDAsMCwwLDcuNTktNS40N2wyOC40OS04NS40N0ExNi4wNSwxNi4wNSwwLDAsMCwyNDUsMTEwLjY0Wk05My4zNCw2NCwxMjMuMiw4Ni40QTgsOCwwLDAsMCwxMjgsODhoNzJ2MTZINjkuNzdhMTYsMTYsMCwwLDAtMTUuMTgsMTAuOTRMNDAsMTU4LjdWNjRabTExMiwxMzZINDMuMWwyNi42Ny04MEgyMzJaIi8+PC9zdmc+;">
           <mxGeometry x="12" y="10" width="40" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="gap4title" value="数据不足" parent="gap4" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=22;fontStyle=1;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#213441;">
+        <mxCell id="gap4title" value="Data gaps" parent="gap4" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=22;fontStyle=1;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#213441;">
           <mxGeometry x="54" y="7" width="207" height="45" as="geometry" />
         </mxCell>
-        <mxCell id="gap4body" value="列出受限策略，补齐对应&#10;点位与时段记录。" parent="gap4" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=16;fontStyle=0;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#425967;">
+        <mxCell id="gap4body" value="List affected strategies. Fill gaps&#10;in sensor and time records." parent="gap4" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=16;fontStyle=0;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#425967;">
           <mxGeometry x="6" y="49" width="255" height="47" as="geometry" />
         </mxCell>
         <mxCell id="lack4" edge="1" parent="1" source="q4" target="gap4" style="edgeStyle=none;rounded=0;exitX=0.76;exitY=1;entryX=0.5;entryY=0;endArrow=block;endSize=8;strokeWidth=1.8;strokeColor=#203544;dashed=0;dashPattern=5 4;">
@@ -123,19 +123,19 @@ SOFTWARE.
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="ok4" value="数据满足" parent="1" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=16;fontStyle=0;align=center;spacingLeft=0;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#285575;">
+        <mxCell id="ok4" value="Data ready" parent="1" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=16;fontStyle=0;align=center;spacingLeft=0;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#285575;">
           <mxGeometry x="98" y="653" width="96" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="gap5" value="" parent="1" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=19;fontStyle=0;align=center;spacingLeft=0;fillColor=#FFF8E9;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
+        <mxCell id="gap5" value="" parent="1" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=19;fontStyle=0;align=center;spacingLeft=0;fillColor=#FFF8E9;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
           <mxGeometry x="667" y="635" width="265" height="99" as="geometry" />
         </mxCell>
         <mxCell id="gap5-icon" value="" parent="gap5" vertex="1" style="shape=image;aspect=fixed;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiBmaWxsPSIjMjYzODQ4Ij48cGF0aCBkPSJNMjA4LDg4djI0SDY5Ljc3YTgsOCwwLDAsMC03LjU5LDUuNDdMMzIsMjA4VjY0YTgsOCwwLDAsMSw4LThIOTMuMzNhOCw4LDAsMCwxLDQuOCwxLjZMMTI4LDgwaDcyQTgsOCwwLDAsMSwyMDgsODhaIiBmaWxsPSIjRjRCRTY4IiBvcGFjaXR5PSIxIi8+PHBhdGggZD0iTTI0NSwxMTAuNjRBMTYsMTYsMCwwLDAsMjMyLDEwNEgyMTZWODhhMTYsMTYsMCwwLDAtMTYtMTZIMTMwLjY3TDEwMi45NCw1MS4yYTE2LjE0LDE2LjE0LDAsMCwwLTkuNi0zLjJINDBBMTYsMTYsMCwwLDAsMjQsNjRWMjA4YTgsOCwwLDAsMCw4LDhIMjExLjFhOCw4LDAsMCwwLDcuNTktNS40N2wyOC40OS04NS40N0ExNi4wNSwxNi4wNSwwLDAsMCwyNDUsMTEwLjY0Wk05My4zNCw2NCwxMjMuMiw4Ni40QTgsOCwwLDAsMCwxMjgsODhoNzJ2MTZINjkuNzdhMTYsMTYsMCwwLDAtMTUuMTgsMTAuOTRMNDAsMTU4LjdWNjRabTExMiwxMzZINDMuMWwyNi42Ny04MEgyMzJaIi8+PC9zdmc+;">
           <mxGeometry x="12" y="10" width="40" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="gap5title" value="数据不足" parent="gap5" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=22;fontStyle=1;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#213441;">
+        <mxCell id="gap5title" value="Data gaps" parent="gap5" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=22;fontStyle=1;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#213441;">
           <mxGeometry x="54" y="7" width="207" height="45" as="geometry" />
         </mxCell>
-        <mxCell id="gap5body" value="补齐验证期实测读数&#10;或缺失的基线资料。" parent="gap5" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=16;fontStyle=0;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#425967;">
+        <mxCell id="gap5body" value="Fill gaps in reporting-period&#10;readings or baseline records." parent="gap5" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=16;fontStyle=0;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#425967;">
           <mxGeometry x="6" y="49" width="255" height="47" as="geometry" />
         </mxCell>
         <mxCell id="lack5" edge="1" parent="1" source="q5" target="gap5" style="edgeStyle=none;rounded=0;exitX=0.76;exitY=1;entryX=0.5;entryY=0;endArrow=block;endSize=8;strokeWidth=1.8;strokeColor=#203544;dashed=0;dashPattern=5 4;">
@@ -146,67 +146,67 @@ SOFTWARE.
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="ok5" value="数据满足" parent="1" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=16;fontStyle=0;align=center;spacingLeft=0;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#285575;">
+        <mxCell id="ok5" value="Data ready" parent="1" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=16;fontStyle=0;align=center;spacingLeft=0;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#285575;">
           <mxGeometry x="568" y="653" width="96" height="44" as="geometry" />
         </mxCell>
-        <mxCell id="state" value="" parent="1" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=19;fontStyle=0;align=center;spacingLeft=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
+        <mxCell id="state" value="" parent="1" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=19;fontStyle=0;align=center;spacingLeft=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
           <mxGeometry x="32" y="787" width="430" height="105" as="geometry" />
         </mxCell>
         <mxCell id="state-icon" value="" parent="state" vertex="1" style="shape=image;aspect=fixed;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiBmaWxsPSIjMjYzODQ4Ij48cGF0aCBkPSJNMTM2LjUsMTUwLjQ1QTUyLDUyLDAsMSwxLDMzLDE1NS4xM2w3MS45MS0yMC41NGgwQTI0LDI0LDAsMCwwLDEyOCwxNTJhMjMuNzUsMjMuNzUsMCwwLDAsOC41LTEuNTZabS0zMi4xOS0yNi4zMWgwYTI0LDI0LDAsMCwxLDI5LjUyLTE5LjQyaDBMMTUyLDMyLjE3YTUyLDUyLDAsMSwwLTQ3LjY5LDkyWk0yMDEsMTA1LjVhNTIsNTIsMCwwLDAtNTcuODQsMy45MWgwYTI0LDI0LDAsMCwxLDIuMDYsMzUuMjZoMGw1My43NCw1MmE1Miw1MiwwLDAsMCwyLTkxLjJaIiBmaWxsPSIjOERDOEU5IiBvcGFjaXR5PSIxIi8+PHBhdGggZD0iTTIzMywxMzVhNjAsNjAsMCwwLDAtODkuNjItMzUuNDVsMTYuMzktNjUuNDRhOCw4LDAsMCwwLTMuNDUtOC42OEE2MCw2MCwwLDEsMCw5NS42OSwxMjguOTFMMzAuODIsMTQ3LjQ0YTgsOCwwLDAsMC01LjgsNy4zMiw2MCw2MCwwLDAsMCw0NC40Miw2MC42Niw2MC41Miw2MC41MiwwLDAsMCwxNS42MiwyLjA3LDYwLjA3LDYwLjA3LDAsMCwwLDU5Ljg4LTYybDQ4LjQ4LDQ2LjkyYTgsOCwwLDAsMCw5LjI1LDEuMzVBNjAsNjAsMCwwLDAsMjMzLDEzNVptLTEyMS03YTE2LDE2LDAsMSwxLDE2LDE2QTE2LDE2LDAsMCwxLDExMiwxMjhaTTgwLDc2YTQ0LDQ0LDAsMCwxLDYyLjc1LTM5LjgyTDEyNy43Nyw5NkEzMiwzMiwwLDAsMCw5OS44NSwxMTIuOCw0My44NSw0My44NSwwLDAsMSw4MCw3NlptMjcsMTE5LjU3YTQ0LDQ0LDAsMCwxLTY1Ljg2LTM0LjQzbDU5LjMxLTE2Ljk0QTMyLDMyLDAsMCwwLDEyOCwxNjBsLjkxLDBBNDMuODIsNDMuODIsMCwwLDEsMTA3LDE5NS41N1ptMTA2LjE3LTIzYTQzLjkyLDQzLjkyLDAsMCwxLTEzLDE0LjE0bC00NC4zMi00Mi44OWEzMS45MSwzMS45MSwwLDAsMC0uNTktMzIuNTcsNDQsNDQsMCwwLDEsNTcuOTEsNjEuMzJaIi8+PC9zdmc+;">
           <mxGeometry x="14" y="23" width="58" height="58" as="geometry" />
         </mxCell>
-        <mxCell id="statetitle" value="分析冷站现状" parent="state" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=22;fontStyle=1;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#213441;">
+        <mxCell id="statetitle" value="Review plant operation" parent="state" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=22;fontStyle=1;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#213441;">
           <mxGeometry x="80" y="7" width="346" height="45" as="geometry" />
         </mxCell>
-        <mxCell id="statebody" value="核对设备状态、既有控制策略及电表读数。" parent="state" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=17;fontStyle=0;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#425967;">
+        <mxCell id="statebody" value="Check equipment status, current controls&#10;and meter readings." parent="state" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=17;fontStyle=0;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#425967;">
           <mxGeometry x="80" y="49" width="346" height="53" as="geometry" />
         </mxCell>
-        <mxCell id="strategy" value="" parent="1" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=19;fontStyle=0;align=center;spacingLeft=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
+        <mxCell id="strategy" value="" parent="1" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=19;fontStyle=0;align=center;spacingLeft=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
           <mxGeometry x="32" y="947" width="430" height="105" as="geometry" />
         </mxCell>
         <mxCell id="strategy-icon" value="" parent="strategy" vertex="1" style="shape=image;aspect=fixed;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiBmaWxsPSIjMjYzODQ4Ij48cGF0aCBkPSJNMjI0LDY0VjIwOEgzMlY0OEgyMDhBMTYsMTYsMCwwLDEsMjI0LDY0WiIgZmlsbD0iI0Y0QkU2OCIgb3BhY2l0eT0iMSIvPjxwYXRoIGQ9Ik0yMzIsMjA4YTgsOCwwLDAsMS04LDhIMzJhOCw4LDAsMCwxLTgtOFY0OGE4LDgsMCwwLDEsMTYsMFYxNTYuNjlsNTAuMzQtNTAuMzVhOCw4LDAsMCwxLDExLjMyLDBMMTI4LDEzMi42OSwxODAuNjksODBIMTYwYTgsOCwwLDAsMSwwLTE2aDQwYTgsOCwwLDAsMSw4LDh2NDBhOCw4LDAsMCwxLTE2LDBWOTEuMzFsLTU4LjM0LDU4LjM1YTgsOCwwLDAsMS0xMS4zMiwwTDk2LDEyMy4zMWwtNTYsNTZWMjAwSDIyNEE4LDgsMCwwLDEsMjMyLDIwOFoiLz48L3N2Zz4=;">
           <mxGeometry x="14" y="23" width="58" height="58" as="geometry" />
         </mxCell>
-        <mxCell id="strategytitle" value="评估可用节能策略" parent="strategy" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=22;fontStyle=1;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#213441;">
+        <mxCell id="strategytitle" value="Evaluate strategies" parent="strategy" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=22;fontStyle=1;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#213441;">
           <mxGeometry x="80" y="7" width="346" height="45" as="geometry" />
         </mxCell>
-        <mxCell id="strategybody" value="识别适用策略，列出估算假设与建议依据，&#10;分别估算预计节能量。" parent="strategy" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=17;fontStyle=0;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#425967;">
+        <mxCell id="strategybody" value="Estimate savings for each viable strategy.&#10;State assumptions and justify each choice." parent="strategy" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=17;fontStyle=0;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#425967;">
           <mxGeometry x="80" y="49" width="346" height="53" as="geometry" />
         </mxCell>
-        <mxCell id="review" value="" parent="1" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=19;fontStyle=0;align=center;spacingLeft=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
+        <mxCell id="review" value="" parent="1" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=19;fontStyle=0;align=center;spacingLeft=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
           <mxGeometry x="32" y="1107" width="430" height="105" as="geometry" />
         </mxCell>
         <mxCell id="review-icon" value="" parent="review" vertex="1" style="shape=image;aspect=fixed;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiBmaWxsPSIjMjYzODQ4Ij48cGF0aCBkPSJNMTY4LDEwMGE2MCw2MCwwLDEsMS02MC02MEE2MCw2MCwwLDAsMSwxNjgsMTAwWiIgZmlsbD0iI0Y0QkU2OCIgb3BhY2l0eT0iMSIvPjxwYXRoIGQ9Ik0xNDQsMTU3LjY4YTY4LDY4LDAsMSwwLTcxLjksMGMtMjAuNjUsNi43Ni0zOS4yMywxOS4zOS01NC4xNywzNy4xN2E4LDgsMCwwLDAsMTIuMjUsMTAuM0M1MC4yNSwxODEuMTksNzcuOTEsMTY4LDEwOCwxNjhzNTcuNzUsMTMuMTksNzcuODcsMzcuMTVhOCw4LDAsMCwwLDEyLjI1LTEwLjNDMTgzLjE4LDE3Ny4wNywxNjQuNiwxNjQuNDQsMTQ0LDE1Ny42OFpNNTYsMTAwYTUyLDUyLDAsMSwxLDUyLDUyQTUyLjA2LDUyLjA2LDAsMCwxLDU2LDEwMFptMTk3LjY2LDMzLjY2LTMyLDMyYTgsOCwwLDAsMS0xMS4zMiwwbC0xNi0xNmE4LDgsMCwwLDEsMTEuMzItMTEuMzJMMjE2LDE0OC42OWwyNi4zNC0yNi4zNWE4LDgsMCwwLDEsMTEuMzIsMTEuMzJaIi8+PC9zdmc+;">
           <mxGeometry x="14" y="23" width="58" height="58" as="geometry" />
         </mxCell>
-        <mxCell id="reviewtitle" value="工程师复核方案" parent="review" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=22;fontStyle=1;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#213441;">
+        <mxCell id="reviewtitle" value="Engineering review" parent="review" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=22;fontStyle=1;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#213441;">
           <mxGeometry x="80" y="7" width="346" height="45" as="geometry" />
         </mxCell>
-        <mxCell id="reviewbody" value="核查适用性，记录修改、批准或拒绝。" parent="review" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=17;fontStyle=0;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#425967;">
+        <mxCell id="reviewbody" value="Check suitability. Record revisions,&#10;approvals or rejections." parent="review" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=17;fontStyle=0;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#425967;">
           <mxGeometry x="80" y="49" width="346" height="53" as="geometry" />
         </mxCell>
-        <mxCell id="draft" value="" parent="1" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=19;fontStyle=0;align=center;spacingLeft=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
+        <mxCell id="draft" value="" parent="1" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=19;fontStyle=0;align=center;spacingLeft=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
           <mxGeometry x="32" y="1267" width="430" height="105" as="geometry" />
         </mxCell>
         <mxCell id="draft-icon" value="" parent="draft" vertex="1" style="shape=image;aspect=fixed;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiBmaWxsPSIjMjYzODQ4Ij48cGF0aCBkPSJNMjA4LDcyVjE4NGE4LDgsMCwwLDEtOCw4SDE3NlYxMDRMMTM2LDY0SDgwVjQwYTgsOCwwLDAsMSw4LThoODBaIiBmaWxsPSIjOERDOEU5IiBvcGFjaXR5PSIxIi8+PHBhdGggZD0iTTIxMy42Niw2Ni4zNGwtNDAtNDBBOCw4LDAsMCwwLDE2OCwyNEg4OEExNiwxNiwwLDAsMCw3Miw0MFY1Nkg1NkExNiwxNiwwLDAsMCw0MCw3MlYyMTZhMTYsMTYsMCwwLDAsMTYsMTZIMTY4YTE2LDE2LDAsMCwwLDE2LTE2VjIwMGgxNmExNiwxNiwwLDAsMCwxNi0xNlY3MkE4LDgsMCwwLDAsMjEzLjY2LDY2LjM0Wk0xNjgsMjE2SDU2VjcyaDc2LjY5TDE2OCwxMDcuMzF2ODQuNTNjMCwuMDYsMCwuMTEsMCwuMTZzMCwuMSwwLC4xNlYyMTZabTMyLTMySDE4NFYxMDRhOCw4LDAsMCwwLTIuMzQtNS42NmwtNDAtNDBBOCw4LDAsMCwwLDEzNiw1Nkg4OFY0MGg3Ni42OUwyMDAsNzUuMzFabS01Ni0zMmE4LDgsMCwwLDEtOCw4SDg4YTgsOCwwLDAsMSwwLTE2aDQ4QTgsOCwwLDAsMSwxNDQsMTUyWm0wLDMyYTgsOCwwLDAsMS04LDhIODhhOCw4LDAsMCwxLDAtMTZoNDhBOCw4LDAsMCwxLDE0NCwxODRaIi8+PC9zdmc+;">
           <mxGeometry x="14" y="23" width="58" height="58" as="geometry" />
         </mxCell>
-        <mxCell id="drafttitle" value="汇总评估结果" parent="draft" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=22;fontStyle=1;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#213441;">
+        <mxCell id="drafttitle" value="Compile the assessment" parent="draft" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=22;fontStyle=1;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#213441;">
           <mxGeometry x="80" y="7" width="346" height="45" as="geometry" />
         </mxCell>
-        <mxCell id="draftbody" value="按用户模板汇总策略、估算值及依据，&#10;回查源读数并标出差异。" parent="draft" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=17;fontStyle=0;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#425967;">
+        <mxCell id="draftbody" value="Report strategies, savings and evidence in&#10;the user’s template. Flag differences from&#10;source readings." parent="draft" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=17;fontStyle=0;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#425967;">
           <mxGeometry x="80" y="49" width="346" height="53" as="geometry" />
         </mxCell>
-        <mxCell id="method" value="" parent="1" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=19;fontStyle=0;align=center;spacingLeft=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
+        <mxCell id="method" value="" parent="1" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=19;fontStyle=0;align=center;spacingLeft=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
           <mxGeometry x="502" y="787" width="430" height="105" as="geometry" />
         </mxCell>
         <mxCell id="method-icon" value="" parent="method" vertex="1" style="shape=image;aspect=fixed;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiBmaWxsPSIjMjYzODQ4Ij48cGF0aCBkPSJNODgsNjRBMjQsMjQsMCwxLDEsNjQsNDAsMjQsMjQsMCwwLDEsODgsNjRaTTE5Miw0MGEyNCwyNCwwLDEsMCwyNCwyNEEyNCwyNCwwLDAsMCwxOTIsNDBaIiBmaWxsPSIjQUZBOEVBIiBvcGFjaXR5PSIxIi8+PHBhdGggZD0iTTIyNCw2NGEzMiwzMiwwLDEsMC00MCwzMXYxN2E4LDgsMCwwLDEtOCw4SDgwYTgsOCwwLDAsMS04LThWOTVhMzIsMzIsMCwxLDAtMTYsMHYxN2EyNCwyNCwwLDAsMCwyNCwyNGg0MHYyNWEzMiwzMiwwLDEsMCwxNiwwVjEzNmg0MGEyNCwyNCwwLDAsMCwyNC0yNFY5NUEzMi4wNiwzMi4wNiwwLDAsMCwyMjQsNjRaTTQ4LDY0QTE2LDE2LDAsMSwxLDY0LDgwLDE2LDE2LDAsMCwxLDQ4LDY0Wm05NiwxMjhhMTYsMTYsMCwxLDEtMTYtMTZBMTYsMTYsMCwwLDEsMTQ0LDE5MlpNMTkyLDgwYTE2LDE2LDAsMSwxLDE2LTE2QTE2LDE2LDAsMCwxLDE5Miw4MFoiLz48L3N2Zz4=;">
           <mxGeometry x="14" y="23" width="58" height="58" as="geometry" />
         </mxCell>
-        <mxCell id="methodtitle" value="确认基线方法" parent="method" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=22;fontStyle=1;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#213441;">
+        <mxCell id="methodtitle" value="Select a baseline method" parent="method" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=22;fontStyle=1;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#213441;">
           <mxGeometry x="80" y="7" width="346" height="45" as="geometry" />
         </mxCell>
-        <mxCell id="methodbody" value="整理验证期读数，确认基线方法。" parent="method" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=17;fontStyle=0;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#425967;">
+        <mxCell id="methodbody" value="Organize reporting-period readings and&#10;confirm the baseline method." parent="method" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=17;fontStyle=0;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#425967;">
           <mxGeometry x="80" y="49" width="346" height="53" as="geometry" />
         </mxCell>
         <mxCell id="ready4" edge="1" parent="1" source="q4" target="state" style="edgeStyle=none;rounded=0;exitX=0.13;exitY=1;entryX=0.13;entryY=0;endArrow=block;endSize=8;strokeWidth=1.8;strokeColor=#203544;dashed=0;dashPattern=5 4;">
@@ -224,16 +224,16 @@ SOFTWARE.
         <mxCell id="reviewdraft" edge="1" parent="1" source="review" target="draft" style="edgeStyle=none;rounded=0;exitX=0.5;exitY=1;entryX=0.5;entryY=0;endArrow=block;endSize=8;strokeWidth=1.8;strokeColor=#203544;dashed=0;dashPattern=5 4;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="A" value="" parent="1" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=19;fontStyle=0;align=center;spacingLeft=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
+        <mxCell id="A" value="" parent="1" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=19;fontStyle=0;align=center;spacingLeft=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
           <mxGeometry x="502" y="975" width="205" height="178" as="geometry" />
         </mxCell>
         <mxCell id="A-icon" value="" parent="A" vertex="1" style="shape=image;aspect=fixed;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiBmaWxsPSIjMjYzODQ4Ij48cGF0aCBkPSJNMjE2LDQ4Vjg4SDQwVjQ4YTgsOCwwLDAsMSw4LThIMjA4QTgsOCwwLDAsMSwyMTYsNDhaIiBmaWxsPSIjOERDOEU5IiBvcGFjaXR5PSIxIi8+PHBhdGggZD0iTTIwOCwzMkgxODRWMjRhOCw4LDAsMCwwLTE2LDB2OEg4OFYyNGE4LDgsMCwwLDAtMTYsMHY4SDQ4QTE2LDE2LDAsMCwwLDMyLDQ4VjIwOGExNiwxNiwwLDAsMCwxNiwxNkgyMDhhMTYsMTYsMCwwLDAsMTYtMTZWNDhBMTYsMTYsMCwwLDAsMjA4LDMyWk03Miw0OHY4YTgsOCwwLDAsMCwxNiwwVjQ4aDgwdjhhOCw4LDAsMCwwLDE2LDBWNDhoMjRWODBINDhWNDhaTTIwOCwyMDhINDhWOTZIMjA4VjIwOFptLTY4LTc2YTEyLDEyLDAsMSwxLTEyLTEyQTEyLDEyLDAsMCwxLDE0MCwxMzJabTQ0LDBhMTIsMTIsMCwxLDEtMTItMTJBMTIsMTIsMCwwLDEsMTg0LDEzMlpNOTYsMTcyYTEyLDEyLDAsMSwxLTEyLTEyQTEyLDEyLDAsMCwxLDk2LDE3MlptNDQsMGExMiwxMiwwLDEsMS0xMi0xMkExMiwxMiwwLDAsMSwxNDAsMTcyWm00NCwwYTEyLDEyLDAsMSwxLTEyLTEyQTEyLDEyLDAsMCwxLDE4NCwxNzJaIi8+PC9zdmc+;">
           <mxGeometry x="12" y="10" width="40" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="Atitle" value="相似日对比" parent="A" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=19;fontStyle=1;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#213441;">
+        <mxCell id="Atitle" value="Matched&#10;days" parent="A" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=19;fontStyle=1;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#213441;">
           <mxGeometry x="54" y="7" width="147" height="45" as="geometry" />
         </mxCell>
-        <mxCell id="Abody" value="选取工况可比的&#10;历史日，提取其能耗&#10;作为参考。" parent="A" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=16;fontStyle=0;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#425967;">
+        <mxCell id="Abody" value="Use energy readings&#10;from past days with&#10;comparable operating&#10;conditions as the&#10;reference." parent="A" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=16;fontStyle=0;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#425967;">
           <mxGeometry x="6" y="49" width="195" height="126" as="geometry" />
         </mxCell>
         <mxCell id="chooseA" edge="1" parent="1" source="method" target="A" style="edgeStyle=none;rounded=0;exitX=0.5;exitY=1;entryX=0.5;entryY=0;endArrow=block;endSize=8;strokeWidth=1.8;strokeColor=#203544;dashed=0;dashPattern=5 4;">
@@ -244,16 +244,16 @@ SOFTWARE.
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="B" value="" parent="1" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=19;fontStyle=0;align=center;spacingLeft=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
+        <mxCell id="B" value="" parent="1" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=19;fontStyle=0;align=center;spacingLeft=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
           <mxGeometry x="727" y="975" width="205" height="178" as="geometry" />
         </mxCell>
         <mxCell id="B-icon" value="" parent="B" vertex="1" style="shape=image;aspect=fixed;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiBmaWxsPSIjMjYzODQ4Ij48cGF0aCBkPSJNMjA4LDQwSDQ4YTgsOCwwLDAsMC04LDhWMjA4YTgsOCwwLDAsMCw4LDhIMjA4YTgsOCwwLDAsMCw4LThWNDhBOCw4LDAsMCwwLDIwOCw0MFpNODgsMTg0YTE2LDE2LDAsMSwxLDE2LTE2QTE2LDE2LDAsMCwxLDg4LDE4NFptODAtNjRhMTYsMTYsMCwxLDEsMTYtMTZBMTYsMTYsMCwwLDEsMTY4LDEyMFoiIGZpbGw9IiNBRkE4RUEiIG9wYWNpdHk9IjEiLz48cGF0aCBkPSJNMjA4LDMySDQ4QTE2LDE2LDAsMCwwLDMyLDQ4VjIwOGExNiwxNiwwLDAsMCwxNiwxNkgyMDhhMTYsMTYsMCwwLDAsMTYtMTZWNDhBMTYsMTYsMCwwLDAsMjA4LDMyWk04OCwxNjBhOCw4LDAsMSwxLTgsOEE4LDgsMCwwLDEsODgsMTYwWk00OCw0OEg4MHY5Ny4zOGEyNCwyNCwwLDEsMCwxNiwwVjExNS4zMWw0OCw0OFYyMDhINDhaTTIwOCwyMDhIMTYwVjE2MGE4LDgsMCwwLDAtMi4zNC01LjY2TDk2LDkyLjY5VjQ4aDMyVjcyYTgsOCwwLDAsMCwyLjM0LDUuNjZsMTYsMTZBMjMuNzQsMjMuNzQsMCwwLDAsMTQ0LDEwNGEyNCwyNCwwLDEsMCwyNC0yNCwyMy43NCwyMy43NCwwLDAsMC0xMC4zNCwyLjM1TDE0NCw2OC42OVY0OGg2NFYyMDhaTTE2OCw5NmE4LDgsMCwxLDEtOCw4QTgsOCwwLDAsMSwxNjgsOTZaIi8+PC9zdmc+;">
           <mxGeometry x="12" y="10" width="40" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="Btitle" value="机器学习模型" parent="B" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=19;fontStyle=1;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#213441;">
+        <mxCell id="Btitle" value="ML model" parent="B" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=19;fontStyle=1;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#213441;">
           <mxGeometry x="54" y="7" width="147" height="45" as="geometry" />
         </mxCell>
-        <mxCell id="Bbody" value="用基线期样本建模，&#10;输入验证期工况，&#10;检查精度并估算基线。" parent="B" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=16;fontStyle=0;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#425967;">
+        <mxCell id="Bbody" value="Train on baseline data.&#10;Check model accuracy&#10;and predict baseline&#10;energy use under&#10;reporting-period&#10;conditions." parent="B" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=16;fontStyle=0;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#425967;">
           <mxGeometry x="6" y="49" width="195" height="126" as="geometry" />
         </mxCell>
         <mxCell id="chooseB" edge="1" parent="1" source="method" target="B" style="edgeStyle=none;rounded=0;exitX=0.5;exitY=1;entryX=0.5;entryY=0;endArrow=block;endSize=8;strokeWidth=1.8;strokeColor=#203544;dashed=0;dashPattern=5 4;">
@@ -264,16 +264,16 @@ SOFTWARE.
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="calc" value="" parent="1" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=19;fontStyle=0;align=center;spacingLeft=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
+        <mxCell id="calc" value="" parent="1" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=19;fontStyle=0;align=center;spacingLeft=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
           <mxGeometry x="502" y="1267" width="430" height="105" as="geometry" />
         </mxCell>
         <mxCell id="calc-icon" value="" parent="calc" vertex="1" style="shape=image;aspect=fixed;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiBmaWxsPSIjMjYzODQ4Ij48cGF0aCBkPSJNMTc2LDY0djQ4SDgwVjY0WiIgZmlsbD0iIzg5Q0VCMyIgb3BhY2l0eT0iMSIvPjxwYXRoIGQ9Ik04MCwxMjBoOTZhOCw4LDAsMCwwLDgtOFY2NGE4LDgsMCwwLDAtOC04SDgwYTgsOCwwLDAsMC04LDh2NDhBOCw4LDAsMCwwLDgwLDEyMFptOC00OGg4MHYzMkg4OFpNMjAwLDI0SDU2QTE2LDE2LDAsMCwwLDQwLDQwVjIxNmExNiwxNiwwLDAsMCwxNiwxNkgyMDBhMTYsMTYsMCwwLDAsMTYtMTZWNDBBMTYsMTYsMCwwLDAsMjAwLDI0Wm0wLDE5Mkg1NlY0MEgyMDBaTTEwMCwxNDhhMTIsMTIsMCwxLDEtMTItMTJBMTIsMTIsMCwwLDEsMTAwLDE0OFptNDAsMGExMiwxMiwwLDEsMS0xMi0xMkExMiwxMiwwLDAsMSwxNDAsMTQ4Wm00MCwwYTEyLDEyLDAsMSwxLTEyLTEyQTEyLDEyLDAsMCwxLDE4MCwxNDhabS04MCw0MGExMiwxMiwwLDEsMS0xMi0xMkExMiwxMiwwLDAsMSwxMDAsMTg4Wm00MCwwYTEyLDEyLDAsMSwxLTEyLTEyQTEyLDEyLDAsMCwxLDE0MCwxODhabTQwLDBhMTIsMTIsMCwxLDEtMTItMTJBMTIsMTIsMCwwLDEsMTgwLDE4OFoiLz48L3N2Zz4=;">
           <mxGeometry x="14" y="23" width="58" height="58" as="geometry" />
         </mxCell>
-        <mxCell id="calctitle" value="核算当日节能量" parent="calc" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=22;fontStyle=1;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#213441;">
+        <mxCell id="calctitle" value="Calculate daily savings" parent="calc" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=22;fontStyle=1;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#213441;">
           <mxGeometry x="80" y="7" width="346" height="45" as="geometry" />
         </mxCell>
-        <mxCell id="calcbody" value="参考或基线能耗 − 当日实测能耗" parent="calc" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=17;fontStyle=0;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#425967;">
+        <mxCell id="calcbody" value="Reference or baseline energy use minus&#10;actual energy use that day." parent="calc" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=17;fontStyle=0;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#425967;">
           <mxGeometry x="80" y="49" width="346" height="53" as="geometry" />
         </mxCell>
         <mxCell id="refA" edge="1" parent="1" source="A" target="calc" style="edgeStyle=none;rounded=0;exitX=0.5;exitY=1;entryX=0.5;entryY=0;endArrow=block;endSize=8;strokeWidth=1.8;strokeColor=#203544;dashed=0;dashPattern=5 4;">
@@ -292,64 +292,64 @@ SOFTWARE.
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="out4" value="" parent="1" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=19;fontStyle=0;align=center;spacingLeft=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
+        <mxCell id="out4" value="" parent="1" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=19;fontStyle=0;align=center;spacingLeft=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
           <mxGeometry x="32" y="1450" width="430" height="112" as="geometry" />
         </mxCell>
         <mxCell id="out4-icon" value="" parent="out4" vertex="1" style="shape=image;aspect=fixed;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiBmaWxsPSIjMjYzODQ4Ij48cGF0aCBkPSJNMjA4LDg4SDE1MlYzMloiIGZpbGw9IiM4REM4RTkiIG9wYWNpdHk9IjEiLz48cGF0aCBkPSJNMjEzLjY2LDgyLjM0bC01Ni01NkE4LDgsMCwwLDAsMTUyLDI0SDU2QTE2LDE2LDAsMCwwLDQwLDQwVjIxNmExNiwxNiwwLDAsMCwxNiwxNkgyMDBhMTYsMTYsMCwwLDAsMTYtMTZWODhBOCw4LDAsMCwwLDIxMy42Niw4Mi4zNFpNMTYwLDUxLjMxLDE4OC42OSw4MEgxNjBaTTIwMCwyMTZINTZWNDBoODhWODhhOCw4LDAsMCwwLDgsOGg0OFYyMTZabS0zMi04MGE4LDgsMCwwLDEtOCw4SDk2YTgsOCwwLDAsMSwwLTE2aDY0QTgsOCwwLDAsMSwxNjgsMTM2Wm0wLDMyYTgsOCwwLDAsMS04LDhIOTZhOCw4LDAsMCwxLDAtMTZoNjRBOCw4LDAsMCwxLDE2OCwxNjhaIi8+PC9zdmc+;">
           <mxGeometry x="14" y="27" width="58" height="58" as="geometry" />
         </mxCell>
-        <mxCell id="out4title" value="节能潜力评估报告" parent="out4" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=22;fontStyle=1;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#213441;">
+        <mxCell id="out4title" value="Savings potential report" parent="out4" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=22;fontStyle=1;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#213441;">
           <mxGeometry x="80" y="7" width="346" height="45" as="geometry" />
         </mxCell>
-        <mxCell id="out4body" value="列明各项策略的预计节能量。" parent="out4" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=17;fontStyle=0;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#425967;">
+        <mxCell id="out4body" value="Report estimated savings for each&#10;strategy." parent="out4" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=17;fontStyle=0;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#425967;">
           <mxGeometry x="80" y="49" width="346" height="60" as="geometry" />
         </mxCell>
         <mxCell id="end4" edge="1" parent="1" source="draft" target="out4" style="edgeStyle=none;rounded=0;exitX=0.5;exitY=1;entryX=0.5;entryY=0;endArrow=block;endSize=8;strokeWidth=1.8;strokeColor=#203544;dashed=0;dashPattern=5 4;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="out5" value="" parent="1" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=19;fontStyle=0;align=center;spacingLeft=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
+        <mxCell id="out5" value="" parent="1" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=19;fontStyle=0;align=center;spacingLeft=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
           <mxGeometry x="502" y="1450" width="430" height="112" as="geometry" />
         </mxCell>
         <mxCell id="out5-icon" value="" parent="out5" vertex="1" style="shape=image;aspect=fixed;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiBmaWxsPSIjMjYzODQ4Ij48cGF0aCBkPSJNMjMyLDEyOGMwLDEyLjUxLTE3LjgyLDIxLjk1LTIyLjY4LDMzLjY5LTQuNjgsMTEuMzIsMS40MiwzMC42NS03Ljc4LDM5Ljg1cy0yOC41MywzLjEtMzkuODUsNy43OEMxNTAsMjE0LjE4LDE0MC41LDIzMiwxMjgsMjMycy0yMi0xNy44Mi0zMy42OS0yMi42OGMtMTEuMzItNC42OC0zMC42NSwxLjQyLTM5Ljg1LTcuNzhzLTMuMS0yOC41My03Ljc4LTM5Ljg1QzQxLjgyLDE1MCwyNCwxNDAuNSwyNCwxMjhzMTcuODItMjIsMjIuNjgtMzMuNjlDNTEuMzYsODMsNDUuMjYsNjMuNjYsNTQuNDYsNTQuNDZTODMsNTEuMzYsOTQuMzEsNDYuNjhDMTA2LjA1LDQxLjgyLDExNS41LDI0LDEyOCwyNFMxNTAsNDEuODIsMTYxLjY5LDQ2LjY4YzExLjMyLDQuNjgsMzAuNjUtMS40MiwzOS44NSw3Ljc4czMuMSwyOC41Myw3Ljc4LDM5Ljg1QzIxNC4xOCwxMDYuMDUsMjMyLDExNS41LDIzMiwxMjhaIiBmaWxsPSIjODlDRUIzIiBvcGFjaXR5PSIxIi8+PHBhdGggZD0iTTIyNS44NiwxMDIuODJjLTMuNzctMy45NC03LjY3LTgtOS4xNC0xMS41Ny0xLjM2LTMuMjctMS40NC04LjY5LTEuNTItMTMuOTQtLjE1LTkuNzYtLjMxLTIwLjgyLTgtMjguNTFzLTE4Ljc1LTcuODUtMjguNTEtOGMtNS4yNS0uMDgtMTAuNjctLjE2LTEzLjk0LTEuNTItMy41Ni0xLjQ3LTcuNjMtNS4zNy0xMS41Ny05LjE0QzE0Ni4yOCwyMy41MSwxMzguNDQsMTYsMTI4LDE2cy0xOC4yNyw3LjUxLTI1LjE4LDE0LjE0Yy0zLjk0LDMuNzctOCw3LjY3LTExLjU3LDkuMTRDODgsNDAuNjQsODIuNTYsNDAuNzIsNzcuMzEsNDAuOGMtOS43Ni4xNS0yMC44Mi4zMS0yOC41MSw4UzQxLDY3LjU1LDQwLjgsNzcuMzFjLS4wOCw1LjI1LS4xNiwxMC42Ny0xLjUyLDEzLjk0LTEuNDcsMy41Ni01LjM3LDcuNjMtOS4xNCwxMS41N0MyMy41MSwxMDkuNzIsMTYsMTE3LjU2LDE2LDEyOHM3LjUxLDE4LjI3LDE0LjE0LDI1LjE4YzMuNzcsMy45NCw3LjY3LDgsOS4xNCwxMS41NywxLjM2LDMuMjcsMS40NCw4LjY5LDEuNTIsMTMuOTQuMTUsOS43Ni4zMSwyMC44Miw4LDI4LjUxczE4Ljc1LDcuODUsMjguNTEsOGM1LjI1LjA4LDEwLjY3LjE2LDEzLjk0LDEuNTIsMy41NiwxLjQ3LDcuNjMsNS4zNywxMS41Nyw5LjE0QzEwOS43MiwyMzIuNDksMTE3LjU2LDI0MCwxMjgsMjQwczE4LjI3LTcuNTEsMjUuMTgtMTQuMTRjMy45NC0zLjc3LDgtNy42NywxMS41Ny05LjE0LDMuMjctMS4zNiw4LjY5LTEuNDQsMTMuOTQtMS41Miw5Ljc2LS4xNSwyMC44Mi0uMzEsMjguNTEtOHM3Ljg1LTE4Ljc1LDgtMjguNTFjLjA4LTUuMjUuMTYtMTAuNjcsMS41Mi0xMy45NCwxLjQ3LTMuNTYsNS4zNy03LjYzLDkuMTQtMTEuNTdDMjMyLjQ5LDE0Ni4yOCwyNDAsMTM4LjQ0LDI0MCwxMjhTMjMyLjQ5LDEwOS43MywyMjUuODYsMTAyLjgyWm0tMTEuNTUsMzkuMjljLTQuNzksNS05Ljc1LDEwLjE3LTEyLjM4LDE2LjUyLTIuNTIsNi4xLTIuNjMsMTMuMDctMi43MywxOS44Mi0uMSw3LS4yMSwxNC4zMy0zLjMyLDE3LjQzcy0xMC4zOSwzLjIyLTE3LjQzLDMuMzJjLTYuNzUuMS0xMy43Mi4yMS0xOS44MiwyLjczLTYuMzUsMi42My0xMS41Miw3LjU5LTE2LjUyLDEyLjM4UzEzMiwyMjQsMTI4LDIyNHMtOS4xNS00LjkyLTE0LjExLTkuNjktMTAuMTctOS43NS0xNi41Mi0xMi4zOGMtNi4xLTIuNTItMTMuMDctMi42My0xOS44Mi0yLjczLTctLjEtMTQuMzMtLjIxLTE3LjQzLTMuMzJzLTMuMjItMTAuMzktMy4zMi0xNy40M2MtLjEtNi43NS0uMjEtMTMuNzItMi43My0xOS44Mi0yLjYzLTYuMzUtNy41OS0xMS41Mi0xMi4zOC0xNi41MlMzMiwxMzIsMzIsMTI4czQuOTItOS4xNSw5LjY5LTE0LjExLDkuNzUtMTAuMTcsMTIuMzgtMTYuNTJjMi41Mi02LjEsMi42My0xMy4wNywyLjczLTE5LjgyLjEtNywuMjEtMTQuMzMsMy4zMi0xNy40M1M3MC41MSw1Ni45LDc3LjU1LDU2LjhjNi43NS0uMSwxMy43Mi0uMjEsMTkuODItMi43Myw2LjM1LTIuNjMsMTEuNTItNy41OSwxNi41Mi0xMi4zOFMxMjQsMzIsMTI4LDMyczkuMTUsNC45MiwxNC4xMSw5LjY5LDEwLjE3LDkuNzUsMTYuNTIsMTIuMzhjNi4xLDIuNTIsMTMuMDcsMi42MywxOS44MiwyLjczLDcsLjEsMTQuMzMuMjEsMTcuNDMsMy4zMnMzLjIyLDEwLjM5LDMuMzIsMTcuNDNjLjEsNi43NS4yMSwxMy43MiwyLjczLDE5LjgyLDIuNjMsNi4zNSw3LjU5LDExLjUyLDEyLjM4LDE2LjUyUzIyNCwxMjQsMjI0LDEyOCwyMTkuMDgsMTM3LjE1LDIxNC4zMSwxNDIuMTFaTTE3My42Niw5OC4zNGE4LDgsMCwwLDEsMCwxMS4zMmwtNTYsNTZhOCw4LDAsMCwxLTExLjMyLDBsLTI0LTI0YTgsOCwwLDAsMSwxMS4zMi0xMS4zMkwxMTIsMTQ4LjY5bDUwLjM0LTUwLjM1QTgsOCwwLDAsMSwxNzMuNjYsOTguMzRaIi8+PC9zdmc+;">
           <mxGeometry x="14" y="27" width="58" height="58" as="geometry" />
         </mxCell>
-        <mxCell id="out5title" value="验证期节能量结果" parent="out5" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=22;fontStyle=1;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#213441;">
+        <mxCell id="out5title" value="Verified energy savings" parent="out5" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=22;fontStyle=1;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#213441;">
           <mxGeometry x="80" y="7" width="346" height="45" as="geometry" />
         </mxCell>
-        <mxCell id="out5body" value="附计算依据，供工程师复核。" parent="out5" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=17;fontStyle=0;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#425967;">
+        <mxCell id="out5body" value="Report savings for the period and document&#10;the calculation for engineering review." parent="out5" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=17;fontStyle=0;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#425967;">
           <mxGeometry x="80" y="49" width="346" height="60" as="geometry" />
         </mxCell>
         <mxCell id="end5" edge="1" parent="1" source="calc" target="out5" style="edgeStyle=none;rounded=0;exitX=0.5;exitY=1;entryX=0.5;entryY=0;endArrow=block;endSize=8;strokeWidth=1.8;strokeColor=#203544;dashed=0;dashPattern=5 4;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="agent" value="" parent="1" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=19;fontStyle=0;align=center;spacingLeft=0;fillColor=#E9E6FA;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
+        <mxCell id="agent" value="" parent="1" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=19;fontStyle=0;align=center;spacingLeft=0;fillColor=#E9E6FA;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
           <mxGeometry x="955" y="642" width="552" height="697" as="geometry" />
         </mxCell>
-        <mxCell id="agenttitle" value="Agent" parent="agent" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=29;fontStyle=1;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#29766E;">
+        <mxCell id="agenttitle" value="Agent" parent="agent" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=29;fontStyle=1;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#29766E;">
           <mxGeometry x="68" y="10" width="465" height="52" as="geometry" />
         </mxCell>
-        <mxCell id="skill" value="技能池&#10;Skill pool" parent="agent" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=20;fontStyle=1;align=center;spacingLeft=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=1.5;fontColor=#29766E;">
+        <mxCell id="skill" value="Skill pool" parent="agent" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=20;fontStyle=1;align=center;spacingLeft=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=1.5;fontColor=#29766E;">
           <mxGeometry x="20" y="121" width="145" height="343" as="geometry" />
         </mxCell>
-        <mxCell id="tools" value="" parent="agent" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=19;fontStyle=0;align=center;spacingLeft=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
+        <mxCell id="tools" value="" parent="agent" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=19;fontStyle=0;align=center;spacingLeft=0;fillColor=#FFFFFF;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
           <mxGeometry x="228" y="81" width="302" height="445" as="geometry" />
         </mxCell>
-        <mxCell id="theading" value="工具库  /  Tool library" parent="tools" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=20;fontStyle=1;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#29766E;">
+        <mxCell id="theading" value="Tool library" parent="tools" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=20;fontStyle=1;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#29766E;">
           <mxGeometry x="12" y="18" width="265" height="52" as="geometry" />
         </mxCell>
-        <mxCell id="t0" value="" parent="tools" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=18;fontStyle=0;align=center;spacingLeft=0;fillColor=#E9E6FA;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
+        <mxCell id="t0" value="" parent="tools" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=18;fontStyle=0;align=center;spacingLeft=0;fillColor=#E9E6FA;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
           <mxGeometry x="22" y="86" width="258" height="68" as="geometry" />
         </mxCell>
         <mxCell id="use0" edge="1" parent="1" source="skill" target="t0" style="edgeStyle=none;rounded=0;exitX=1;exitY=0.23323615160349853;entryX=0;entryY=0.5;endArrow=block;endSize=8;strokeWidth=1.8;strokeColor=#29766E;dashed=1;dashPattern=5 4;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="t1" value="" parent="tools" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=18;fontStyle=0;align=center;spacingLeft=0;fillColor=#E9E6FA;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
+        <mxCell id="t1" value="" parent="tools" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=18;fontStyle=0;align=center;spacingLeft=0;fillColor=#E9E6FA;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
           <mxGeometry x="22" y="196" width="258" height="68" as="geometry" />
         </mxCell>
         <mxCell id="use1" edge="1" parent="1" source="skill" target="t1" style="edgeStyle=none;rounded=0;exitX=1;exitY=0.5539358600583091;entryX=0;entryY=0.5;endArrow=block;endSize=8;strokeWidth=1.8;strokeColor=#29766E;dashed=1;dashPattern=5 4;">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="t2" value="" parent="tools" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=18;fontStyle=0;align=center;spacingLeft=0;fillColor=#E9E6FA;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
+        <mxCell id="t2" value="" parent="tools" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=18;fontStyle=0;align=center;spacingLeft=0;fillColor=#E9E6FA;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
           <mxGeometry x="22" y="306" width="258" height="68" as="geometry" />
         </mxCell>
         <mxCell id="use2" edge="1" parent="1" source="skill" target="t2" style="edgeStyle=none;rounded=0;exitX=1;exitY=0.8746355685131195;entryX=0;entryY=0.5;endArrow=block;endSize=8;strokeWidth=1.8;strokeColor=#29766E;dashed=1;dashPattern=5 4;">
@@ -363,7 +363,7 @@ SOFTWARE.
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="note" value="虚线表示按任务调用技能和工具" parent="agent" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=17;fontStyle=0;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#29766E;">
+        <mxCell id="note" value="Dashed lines show where the agent uses skills and tools for a&#10;task." parent="agent" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=17;fontStyle=0;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#29766E;">
           <mxGeometry x="24" y="570" width="497" height="70" as="geometry" />
         </mxCell>
         <mxCell id="agent-symbol" value="" parent="agent" vertex="1" style="shape=image;aspect=fixed;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiBmaWxsPSIjMjYzODQ4Ij48cGF0aCBkPSJNMjAwLDU2SDU2QTI0LDI0LDAsMCwwLDMyLDgwVjE5MmEyNCwyNCwwLDAsMCwyNCwyNEgyMDBhMjQsMjQsMCwwLDAsMjQtMjRWODBBMjQsMjQsMCwwLDAsMjAwLDU2Wk0xNjQsMTg0SDkyYTIwLDIwLDAsMCwxLDAtNDBoNzJhMjAsMjAsMCwwLDEsMCw0MFoiIGZpbGw9IiNBQjlDREYiIG9wYWNpdHk9IjEiLz48cGF0aCBkPSJNMjAwLDQ4SDEzNlYxNmE4LDgsMCwwLDAtMTYsMFY0OEg1NkEzMiwzMiwwLDAsMCwyNCw4MFYxOTJhMzIsMzIsMCwwLDAsMzIsMzJIMjAwYTMyLDMyLDAsMCwwLDMyLTMyVjgwQTMyLDMyLDAsMCwwLDIwMCw0OFptMTYsMTQ0YTE2LDE2LDAsMCwxLTE2LDE2SDU2YTE2LDE2LDAsMCwxLTE2LTE2VjgwQTE2LDE2LDAsMCwxLDU2LDY0SDIwMGExNiwxNiwwLDAsMSwxNiwxNlpNNzIsMTA4YTEyLDEyLDAsMSwxLDEyLDEyQTEyLDEyLDAsMCwxLDcyLDEwOFptODgsMGExMiwxMiwwLDEsMSwxMiwxMkExMiwxMiwwLDAsMSwxNjAsMTA4Wm00LDI4SDkyYTI4LDI4LDAsMCwwLDAsNTZoNzJhMjgsMjgsMCwwLDAsMC01NlptLTI0LDE2djI0SDExNlYxNTJaTTgwLDE2NGExMiwxMiwwLDAsMSwxMi0xMmg4djI0SDkyQTEyLDEyLDAsMCwxLDgwLDE2NFptODQsMTJoLThWMTUyaDhhMTIsMTIsMCwwLDEsMCwyNFoiLz48L3N2Zz4=;">
@@ -375,19 +375,19 @@ SOFTWARE.
         <mxCell id="t0-icon" value="" parent="t0" vertex="1" style="shape=image;aspect=fixed;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiBmaWxsPSIjMjYzODQ4Ij48cGF0aCBkPSJNMjE2LDY0VjE5MkgxMjhWNjRaIiBmaWxsPSIjOTNDRkU2IiBvcGFjaXR5PSIxIi8+PHBhdGggZD0iTTIyNCwxMjhhOCw4LDAsMCwxLTgsOEgxMjhhOCw4LDAsMCwxLDAtMTZoODhBOCw4LDAsMCwxLDIyNCwxMjhaTTEyOCw3Mmg4OGE4LDgsMCwwLDAsMC0xNkgxMjhhOCw4LDAsMCwwLDAsMTZabTg4LDExMkgxMjhhOCw4LDAsMCwwLDAsMTZoODhhOCw4LDAsMCwwLDAtMTZaTTgyLjM0LDQyLjM0LDU2LDY4LjY5LDQ1LjY2LDU4LjM0QTgsOCwwLDAsMCwzNC4zNCw2OS42NmwxNiwxNmE4LDgsMCwwLDAsMTEuMzIsMGwzMi0zMkE4LDgsMCwwLDAsODIuMzQsNDIuMzRabTAsNjRMNTYsMTMyLjY5LDQ1LjY2LDEyMi4zNGE4LDgsMCwwLDAtMTEuMzIsMTEuMzJsMTYsMTZhOCw4LDAsMCwwLDExLjMyLDBsMzItMzJhOCw4LDAsMCwwLTExLjMyLTExLjMyWm0wLDY0TDU2LDE5Ni42OSw0NS42NiwxODYuMzRhOCw4LDAsMCwwLTExLjMyLDExLjMybDE2LDE2YTgsOCwwLDAsMCwxMS4zMiwwbDMyLTMyYTgsOCwwLDAsMC0xMS4zMi0xMS4zMloiLz48L3N2Zz4=;">
           <mxGeometry x="8" y="12" width="42" height="42" as="geometry" />
         </mxCell>
-        <mxCell id="t0-label" value="数据质量检查" parent="t0" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=17;fontStyle=0;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
+        <mxCell id="t0-label" value="Data quality checks" parent="t0" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=17;fontStyle=0;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
           <mxGeometry x="52" y="0" width="205" height="68" as="geometry" />
         </mxCell>
         <mxCell id="t1-icon" value="" parent="t1" vertex="1" style="shape=image;aspect=fixed;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiBmaWxsPSIjMjYzODQ4Ij48cGF0aCBkPSJNMjA4LDQwVjIwOEgxNTJWNDBaIiBmaWxsPSIjRjFDOTcxIiBvcGFjaXR5PSIxIi8+PHBhdGggZD0iTTIyNCwyMDBoLThWNDBhOCw4LDAsMCwwLTgtOEgxNTJhOCw4LDAsMCwwLTgsOFY4MEg5NmE4LDgsMCwwLDAtOCw4djQwSDQ4YTgsOCwwLDAsMC04LDh2NjRIMzJhOCw4LDAsMCwwLDAsMTZIMjI0YTgsOCwwLDAsMCwwLTE2Wk0xNjAsNDhoNDBWMjAwSDE2MFpNMTA0LDk2aDQwVjIwMEgxMDRaTTU2LDE0NEg4OHY1Nkg1NloiLz48L3N2Zz4=;">
           <mxGeometry x="8" y="12" width="42" height="42" as="geometry" />
         </mxCell>
-        <mxCell id="t1-label" value="能耗与节能潜力分析" parent="t1" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=17;fontStyle=0;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
+        <mxCell id="t1-label" value="Energy use and savings&#10;potential" parent="t1" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=17;fontStyle=0;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
           <mxGeometry x="52" y="0" width="205" height="68" as="geometry" />
         </mxCell>
         <mxCell id="t2-icon" value="" parent="t2" vertex="1" style="shape=image;aspect=fixed;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiBmaWxsPSIjMjYzODQ4Ij48cGF0aCBkPSJNMjMyLDEyOGMwLDEyLjUxLTE3LjgyLDIxLjk1LTIyLjY4LDMzLjY5LTQuNjgsMTEuMzIsMS40MiwzMC42NS03Ljc4LDM5Ljg1cy0yOC41MywzLjEtMzkuODUsNy43OEMxNTAsMjE0LjE4LDE0MC41LDIzMiwxMjgsMjMycy0yMi0xNy44Mi0zMy42OS0yMi42OGMtMTEuMzItNC42OC0zMC42NSwxLjQyLTM5Ljg1LTcuNzhzLTMuMS0yOC41My03Ljc4LTM5Ljg1QzQxLjgyLDE1MCwyNCwxNDAuNSwyNCwxMjhzMTcuODItMjIsMjIuNjgtMzMuNjlDNTEuMzYsODMsNDUuMjYsNjMuNjYsNTQuNDYsNTQuNDZTODMsNTEuMzYsOTQuMzEsNDYuNjhDMTA2LjA1LDQxLjgyLDExNS41LDI0LDEyOCwyNFMxNTAsNDEuODIsMTYxLjY5LDQ2LjY4YzExLjMyLDQuNjgsMzAuNjUtMS40MiwzOS44NSw3Ljc4czMuMSwyOC41Myw3Ljc4LDM5Ljg1QzIxNC4xOCwxMDYuMDUsMjMyLDExNS41LDIzMiwxMjhaIiBmaWxsPSIjOTlENkI0IiBvcGFjaXR5PSIxIi8+PHBhdGggZD0iTTIyNS44NiwxMDIuODJjLTMuNzctMy45NC03LjY3LTgtOS4xNC0xMS41Ny0xLjM2LTMuMjctMS40NC04LjY5LTEuNTItMTMuOTQtLjE1LTkuNzYtLjMxLTIwLjgyLTgtMjguNTFzLTE4Ljc1LTcuODUtMjguNTEtOGMtNS4yNS0uMDgtMTAuNjctLjE2LTEzLjk0LTEuNTItMy41Ni0xLjQ3LTcuNjMtNS4zNy0xMS41Ny05LjE0QzE0Ni4yOCwyMy41MSwxMzguNDQsMTYsMTI4LDE2cy0xOC4yNyw3LjUxLTI1LjE4LDE0LjE0Yy0zLjk0LDMuNzctOCw3LjY3LTExLjU3LDkuMTRDODgsNDAuNjQsODIuNTYsNDAuNzIsNzcuMzEsNDAuOGMtOS43Ni4xNS0yMC44Mi4zMS0yOC41MSw4UzQxLDY3LjU1LDQwLjgsNzcuMzFjLS4wOCw1LjI1LS4xNiwxMC42Ny0xLjUyLDEzLjk0LTEuNDcsMy41Ni01LjM3LDcuNjMtOS4xNCwxMS41N0MyMy41MSwxMDkuNzIsMTYsMTE3LjU2LDE2LDEyOHM3LjUxLDE4LjI3LDE0LjE0LDI1LjE4YzMuNzcsMy45NCw3LjY3LDgsOS4xNCwxMS41NywxLjM2LDMuMjcsMS40NCw4LjY5LDEuNTIsMTMuOTQuMTUsOS43Ni4zMSwyMC44Miw4LDI4LjUxczE4Ljc1LDcuODUsMjguNTEsOGM1LjI1LjA4LDEwLjY3LjE2LDEzLjk0LDEuNTIsMy41NiwxLjQ3LDcuNjMsNS4zNywxMS41Nyw5LjE0QzEwOS43MiwyMzIuNDksMTE3LjU2LDI0MCwxMjgsMjQwczE4LjI3LTcuNTEsMjUuMTgtMTQuMTRjMy45NC0zLjc3LDgtNy42NywxMS41Ny05LjE0LDMuMjctMS4zNiw4LjY5LTEuNDQsMTMuOTQtMS41Miw5Ljc2LS4xNSwyMC44Mi0uMzEsMjguNTEtOHM3Ljg1LTE4Ljc1LDgtMjguNTFjLjA4LTUuMjUuMTYtMTAuNjcsMS41Mi0xMy45NCwxLjQ3LTMuNTYsNS4zNy03LjYzLDkuMTQtMTEuNTdDMjMyLjQ5LDE0Ni4yOCwyNDAsMTM4LjQ0LDI0MCwxMjhTMjMyLjQ5LDEwOS43MywyMjUuODYsMTAyLjgyWm0tMTEuNTUsMzkuMjljLTQuNzksNS05Ljc1LDEwLjE3LTEyLjM4LDE2LjUyLTIuNTIsNi4xLTIuNjMsMTMuMDctMi43MywxOS44Mi0uMSw3LS4yMSwxNC4zMy0zLjMyLDE3LjQzcy0xMC4zOSwzLjIyLTE3LjQzLDMuMzJjLTYuNzUuMS0xMy43Mi4yMS0xOS44MiwyLjczLTYuMzUsMi42My0xMS41Miw3LjU5LTE2LjUyLDEyLjM4UzEzMiwyMjQsMTI4LDIyNHMtOS4xNS00LjkyLTE0LjExLTkuNjktMTAuMTctOS43NS0xNi41Mi0xMi4zOGMtNi4xLTIuNTItMTMuMDctMi42My0xOS44Mi0yLjczLTctLjEtMTQuMzMtLjIxLTE3LjQzLTMuMzJzLTMuMjItMTAuMzktMy4zMi0xNy40M2MtLjEtNi43NS0uMjEtMTMuNzItMi43My0xOS44Mi0yLjYzLTYuMzUtNy41OS0xMS41Mi0xMi4zOC0xNi41MlMzMiwxMzIsMzIsMTI4czQuOTItOS4xNSw5LjY5LTE0LjExLDkuNzUtMTAuMTcsMTIuMzgtMTYuNTJjMi41Mi02LjEsMi42My0xMy4wNywyLjczLTE5LjgyLjEtNywuMjEtMTQuMzMsMy4zMi0xNy40M1M3MC41MSw1Ni45LDc3LjU1LDU2LjhjNi43NS0uMSwxMy43Mi0uMjEsMTkuODItMi43Myw2LjM1LTIuNjMsMTEuNTItNy41OSwxNi41Mi0xMi4zOFMxMjQsMzIsMTI4LDMyczkuMTUsNC45MiwxNC4xMSw5LjY5LDEwLjE3LDkuNzUsMTYuNTIsMTIuMzhjNi4xLDIuNTIsMTMuMDcsMi42MywxOS44MiwyLjczLDcsLjEsMTQuMzMuMjEsMTcuNDMsMy4zMnMzLjIyLDEwLjM5LDMuMzIsMTcuNDNjLjEsNi43NS4yMSwxMy43MiwyLjczLDE5LjgyLDIuNjMsNi4zNSw3LjU5LDExLjUyLDEyLjM4LDE2LjUyUzIyNCwxMjQsMjI0LDEyOCwyMTkuMDgsMTM3LjE1LDIxNC4zMSwxNDIuMTFaTTE3My42Niw5OC4zNGE4LDgsMCwwLDEsMCwxMS4zMmwtNTYsNTZhOCw4LDAsMCwxLTExLjMyLDBsLTI0LTI0YTgsOCwwLDAsMSwxMS4zMi0xMS4zMkwxMTIsMTQ4LjY5bDUwLjM0LTUwLjM1QTgsOCwwLDAsMSwxNzMuNjYsOTguMzRaIi8+PC9zdmc+;">
           <mxGeometry x="8" y="12" width="42" height="42" as="geometry" />
         </mxCell>
-        <mxCell id="t2-label" value="节能量验证" parent="t2" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=PingFang SC;fontSize=17;fontStyle=0;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
+        <mxCell id="t2-label" value="Savings verification" parent="t2" vertex="1" style="rounded=1;arcSize=7;whiteSpace=wrap;html=0;fontFamily=Arial;fontSize=17;fontStyle=0;align=left;spacingLeft=10;fillColor=none;strokeColor=none;strokeWidth=1.5;fontColor=#203544;">
           <mxGeometry x="52" y="0" width="205" height="68" as="geometry" />
         </mxCell>
       </root>

@@ -66,7 +66,7 @@ The Chinese examples below are literal inputs.
 
 Only the original sender can accept the intervention poll. Acceptance resumes the request with their role. A start or stop still creates a separate approval proposal. A vote for “不用” quietly closes the question.
 
-[View the chiller plant research workflow](docs/design/冷站科研流程-纵向图标版.png) · [Editable draw.io source](docs/design/冷站科研流程-纵向图标版.drawio)
+[View the chiller plant research workflow](docs/design/chiller-plant-research-workflow.png) · [Editable draw.io source](docs/design/chiller-plant-research-workflow.drawio)
 
 | Interaction | What to do | Expected result |
 | --- | --- | --- |
