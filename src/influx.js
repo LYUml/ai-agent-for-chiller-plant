@@ -1,4 +1,5 @@
-import {startFields} from './hotel-icon/start-check.js';
+import {family} from './field-language.js';
+import {startFields,evaluateStart} from './hotel-icon/start-check.js';
 import {readFileSync} from 'node:fs';
 import {parseEnv} from 'node:util';
 import {InfluxDB, flux} from '@influxdata/influxdb-client';
@@ -42,6 +43,11 @@ export async function readInflux(unit, env) {
 
 // Resolve read requests after the SQLite transaction, including replayed clarifications.
 export async function resolvePlantReply(reply, read=readInflux) {
+  if(reply.startsWith('equipment-read:')){
+    const [,names,detail]=reply.split(':');
+    const readings=await Promise.all(names.split(',').map(name=>readEquipment(name,detail)));
+    return readings.join('\n');
+  }
   const status=/^influx-read:([14])$/.exec(reply);
   if(status) return readSite(Number(status[1]));
   const request=/^influx-read:(2|3|report)$/.exec(reply);
@@ -51,7 +57,9 @@ export async function resolvePlantReply(reply, read=readInflux) {
     try {return await read(unit);}
     catch(error){return unit+' 号机：'+error.message;}
   }));
-  return [...readings,'开停状态待核对反馈点。'].join('\n');
+  if(read===readInflux) readings.push(await readSite(request[1]==='report'?undefined:Number(request[1])));
+  else readings.push('开停状态待核对反馈点。');
+  return readings.join('\n');
 }
 
 // Hotel ICON's BACnet field layout uses the physical point name as _field.
@@ -64,8 +72,8 @@ export function summarizeSite(rows,now=Date.now(),fields=siteFields){
     const age=now-Date.parse(timestamp);
     if(!Number.isFinite(age) || age<0 || age>=20*60000) return field+' 采样过期或时间异常（'+timestamp+'）';
     if(value===null || value==='' || !Number.isFinite(Number(value))) return field+' 无有效读数';
-    const binary=field.endsWith('-S');
-    const reading=binary?({0:'停机反馈',1:'运行反馈'}[Number(value)]??'反馈值异常'):numberTemperature(value);
+    const labels=feedbackLabels(field);
+    const reading=labels?(labels[Number(value)]??'反馈值异常'):numberTemperature(value);
     return field+' '+reading+' · '+timestamp;
   }).join('\n');
 }
@@ -86,10 +94,40 @@ export async function readStartPoints(unit){
     |> filter(fn: (r) => r._measurement == ${env.INFLUX_MEASUREMENT} and contains(value:r._field,set:${fields}))`);
 }
 
-export async function readSite(unit){
+function feedbackLabels(field){
+  if(field.endsWith('-CE')) return ['正常','故障'];
+  if(field.endsWith('-AMS')) return ['手动','自动'];
+  if(field.endsWith('VLVS')) return ['阀关','阀开'];
+  if(/-(F[12]S|HSPDS|LSPDS)$/.test(field)) return ['风机反馈 0','风机反馈 1'];
+  if(/-(S|RNS)$/.test(field)) return ['停机反馈','运行反馈'];
+}
+
+async function readEquipment(name,detail){
+  const kind=family(name);
+  if(!kind) return '未知设备。';
+  const unit=Number(name.at(-1));
+  if(kind==='WCC'){
+    if(!detail) return readSite(unit);
+    try{return evaluateStart(unit,await readStartPoints(unit)).summary;}
+    catch{return name+' 点位读取失败。';}
+  }
+  if(kind==='CT'){
+    const fans=unit===4?['HSPDS','LSPDS']:['F1S','F2S'];
+    return readFields([...fans,'RWVLVS','SWVLVS','AMS','CE'].map(s=>'RF-'+name+'-'+s));
+  }
+  const fields=['B4F-'+name+'-RNS'];
+  if(kind==='PCHWP') fields.push('B4F-PCHWP-'+unit+'-RNS');
+  else fields.push('B4F-'+(kind==='SCHWP'?'SHCWP'+unit:name)+'-CE');
+  return readFields(fields);
+}
+
+export function readSite(unit){
+  return readFields(unit?[siteFields[unit-1]]:siteFields);
+}
+
+async function readFields(fields){
   try{
     const {env,api}=siteConnection();
-    const fields=unit?[siteFields[unit-1]]:siteFields;
     const query=flux`from(bucket: ${env.INFLUX_BUCKET}) |> range(start: -24h)
       |> filter(fn: (r) => r._measurement == ${env.INFLUX_MEASUREMENT} and contains(value:r._field,set:${fields}))
       |> last()`;

@@ -42,7 +42,13 @@ npm run hotel -- replay 历史策略 2026-11-07 11:02
 | `@bot ct1转ct2`、`CT1 切換到 CT2` | 发一张「切换冷却塔 CT1 → CT2」审批票。引用回复 `改成 CT3` 可修改转入塔。支持 CT1–CT4 |
 | `CWP1转CWP2`、`PCHWP1转2`、`SCHWP6转5` | 冷却水泵、一次冷冻水泵、二次冷冻水泵均支持 1–6 号。每次切换生成一张票。引用旧票回复 `改成 CWP3` 或 `CWP1转CWP3` 即可替换 |
 | 引用申请或投票回复 `改成三号机` | 旧申请失效，发出新申请和新投票。修改人可以自己确认 |
-| `@bot 检查二号机` | 单独查看运行、功率、自动模式、故障反馈和采样时间 |
+| `检查一号机`、`檢查四號機` | 查 1–4 号机的反馈、功率、模式和告警；WCC4 双路功率须同时间才合计 |
+| `开3号`、`2号转1号`、`开个大机` | 发起人先选设备，再发审批票 |
+| `查CT1`、`开CT2`、`已开CT1` | 分别查风机和阀门反馈、发单塔审批票、记录现场报称 |
+| `先开CH2，确认运行后再停CH4` | 生成一张 `WCC-SEQ` 票。引用它报告各步骤，再问 `进度` |
+| `WCC1+WCC4转WCC1+WCC2，并改水温为7.5度` | 记录原组合、目标组合、变化机组及各台供水设定 |
+| `WCC2设到7.5度` | 发 `WCC-SET` 票。引用回复 `改成8度` 修改目标，`已改7.5度` 记录实值 |
+| `@bot 查 #CHILLER-20261118-0002` | 用旧编号中的香港日期和分钟查历史推荐 |
 | `@bot 查询 2 号机` 或 `@bot 报告` | 直接返回查询结果 |
 
 群聊申请采用香港时间，编号格式为 `设备-动作-YYMMDD-HHmm`。例如：
@@ -54,11 +60,17 @@ npm run hotel -- replay 历史策略 2026-11-07 11:02
 [时效] 10min · 12:59:17 截止
 ```
 
-`WCC-ON`、`WCC-OFF` 分别表示冷机启动和停止，`WCC-SW`、`CT-SW`、`CWP-SW`、`PCHWP-SW`、`SCHWP-SW` 表示对应设备切换。设备序号和切换方向见申请行。编号在群内唯一，同一分钟同类事件第二笔起加 `-02`、`-03`。修改在原申请编号后加 `-R2`、`-R3`，例如第二笔申请的第二版是 `CT-SW-261202-1249-02-R2`。只有最新版有效，截止时间不变。后台按秒保存每版的创建时间、到期时间和上一版编号。原有日期在前的编号和 `S…` 编号继续有效。投票和文字回复共用申请编号。
+`WCC-ON`、`WCC-OFF` 分别表示冷机启动和停止，`WCC-SW`、`CT-SW`、`CWP-SW`、`PCHWP-SW`、`SCHWP-SW` 表示对应设备切换。设备序号和切换方向见申请行。编号在群内唯一，同一分钟同类事件第二笔起加 `-02`、`-03`。修改在原申请编号后加 `-R2`、`-R3`，例如第二笔申请的第二版是 `CT-SW-261202-1249-02-R2`。只有最新版有效，截止时间不变。启动改成停止等动作变化会换用对应事件编号，后台关联原申请。后台按秒保存每版的创建时间、到期时间和上一版编号。原有日期在前的编号和 `S…` 编号继续有效。投票和文字回复共用申请编号。
 
 换泵支持简繁中文名称和大小写缩写。跨组申请会标记「跨组」。CWP 和 PCHWP 按 1–4、5–6 分组，SCHWP 按 1–3、4–6 分组。该标记只区分设备分组。
 
 检查点位与审批分开。读数缺失或有分歧时，群聊仍能登记审批结果。设备连接只读。审批票每张只处理一次。
+
+### 历史对话回放
+
+`node eval/replay-chat.mjs "/path/to/_chat.txt"` 会在内存中回放 WhatsApp 导出，统计各类回复，并将带编号的历史策略和本地推荐记录的原组合、目标组合逐项核对。这个检查关闭在线模型与设备访问。缺失的引用和投票上下文由独立测试用例模拟。
+
+现场报称、指令下发和设备反馈分开记录。无机号的调温反馈只能关联单一调温目标。设定值解析使用交接程序的 4–15°C 读数范围；设备允许设定的温度应以现场配置为准。
 
 ### 更新分析数据
 
@@ -183,5 +195,5 @@ access and list recent measurements. For point reads, also set
 INFLUX_MEASUREMENT, INFLUX_FIELD, INFLUX_UNIT_TAG and the corresponding
 INFLUX_UNIT_2 or INFLUX_UNIT_3 tag value. Run `npm run influx:query -- 3`
 or mention the bot and send `查 InfluxDB 3 号机`. The reply contains the raw
-field value and timestamp. Group status and report queries read InfluxDB power points. Run/stop feedback is unverified. Group approvals are recorded without issuing equipment commands. The offline demo uses a separate in-memory simulator.
+field value and timestamp. Group queries read power and run feedback separately and flag missing or stale points. Group approvals are recorded without issuing equipment commands. The offline demo uses a separate in-memory simulator.
 Configuration is loaded on each explicit InfluxDB query.

@@ -5,9 +5,10 @@ const maxAge=20*60000;
 const maxIdleKw=10;
 
 export function startFields(unit){
-  if(![2,3].includes(unit)) throw Error('Unsupported chiller');
+  if(![1,2,3,4].includes(unit)) throw Error('Unsupported chiller');
   const name='WCC'+unit;
-  return ['RF-'+name+'-S','RF-'+name+'-KW','RF-'+name+'-AMS',
+  const power=unit===4?['RF-WCC4A-KW','RF-WCC4B-KW']:['RF-'+name+'-KW'];
+  return ['RF-'+name+'-S',...power,'RF-'+name+'-AMS',
     'B4F-'+name+'-CE','RF-'+name+'-TFALM','B4F-'+name+'-TFALM'];
 }
 
@@ -30,7 +31,16 @@ export function evaluateStart(unit,rows,now=Date.now()){
     if(now-series[0].time>=maxAge){issues.push(field+' 采样过期');continue;}
     points[field]=series;
   }
-  const [status,power,auto,...alarms]=startFields(unit);
+  const fields=startFields(unit);
+  const powers=fields.filter(f=>f.endsWith('-KW'));
+  const [status,auto,...alarms]=fields.filter(f=>!powers.includes(f));
+  const power=powers.length===1?powers[0]:'WCC4合计功率';
+  if(unit===4 && powers.every(k=>points[k])){
+    // Sum only simultaneous samples. A missing half is never treated as zero.
+    const a=points[powers[0]], b=points[powers[1]];
+    if(a.length!==b.length || a.some((s,i)=>s.time!==b[i].time)) issues.push('两路功率采样时间不一致');
+    else points[power]=a.map((s,i)=>({time:s.time,value:s.value+b[i].value}));
+  }
   const latest=k=>points[k]?.[0].value;
   if(latest(status)===1) issues.push('已有运行反馈');
   if(points[status] && points[power] && Boolean(latest(status))!==(latest(power)>maxIdleKw))

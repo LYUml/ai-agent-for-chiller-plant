@@ -1,3 +1,4 @@
+import {matchesModelTarget} from './field-language.js';
 import language from '../kb/language.json' with {type:'json'};
 // The model can suggest a query or a draft, never an approval.
 export async function classify(text) {
@@ -34,6 +35,7 @@ export async function interpret(text) {
   if(intent==='need' || intent==='feedback') return {intent,unit,original:text};
   if(intent==='why') return '为什么';
   if(intent==='report') return '报告';
+  if(['start','stop'].includes(intent) && !matchesModelTarget(text,unit)) return null;
   const verb=new Map([['status','查询'],['start','启动'],['stop','停止']]).get(intent);
   return verb && unit!==null ? verb+' '+unit+' 号机' : null;
 }

@@ -1,3 +1,5 @@
+import {fieldInput,reportAlias} from '../field-language.js';
+import {canonicalDevices} from '../mention.js';
 import {refreshHistory,describe,transition,hkt,hour,fresh,number} from './history.js';
 import {operationalReport,pumpReport} from './reports.js';
 
@@ -9,7 +11,7 @@ const finished=/^(?:(WCC[1-4])\s*)?(\d{1,2}(?:[.,]\d+)?)\s*(?:度|°C)[，,\s]*(
 const unitDone=/^(?:已(?:经|經)?(?:手动|手動)?)(启动|啟動|开|開|停|停止)\s*(WCC[1-4])$/iu;
 export const hasPlanRef=text=>new RegExp(reference.source,'i').test(text);
 export function isHotelInput(text,quoted=''){
-  const body=text.replace(reference,'').trim().replace(/[？?。！!]+$/u,'');
+  const body=reportAlias(text.replace(reference,'').trim().replace(/[？?。！!]+$/u,''));
   return query.test(body) || hasPlanRef(text) || hasPlanRef(quoted);
 }
 const unpack=r=>r?{...JSON.parse(r.payload),id:r.id}:null;
@@ -30,6 +32,8 @@ export function openHotelStrategies(db,{runtime,notify=false,now=()=>Math.floor(
     const reports=evidence(row.id);
     const next=unpack(db.prepare('SELECT * FROM icon_records WHERE ts>? AND ts<=? ORDER BY ts,rowid LIMIT 1').get(row.ts,row.ts+hour*2));
     return [title(row), '审批：'+(db.prepare('SELECT status FROM icon_decisions WHERE plan=?').get(row.id)?.status??'尚无记录'),
+      ...reports.filter(r=>['下发报称','现场状态'].includes(r.item)).slice(-3)
+        .map(r=>r.item+' · '+r.value+' · '+hkt(r.ts)),
       ...actions.map(action=>{
         const [verb,unit]=action.split(' ');
         const report=reports.filter(e=>e.item===action).at(-1);
@@ -63,7 +67,7 @@ export function openHotelStrategies(db,{runtime,notify=false,now=()=>Math.floor(
     if(!isHotelInput(text,quoted)) return null;
     const ids=[...new Set((text+' '+quoted).match(reference)??[])];
     if(ids.length>1) return '请引用唯一一条 Hotel ICON 策略。';
-    const body=text.replace(reference,'').trim().replace(/[？?。！!]+$/u,'');
+    const body=reportAlias(text.replace(reference,'').trim().replace(/[？?。！!]+$/u,''));
     const operational=ids.length && body==='策略依据'?null:operationalReport(runtime,body);
     if(operational) return operational;
     const when=body.match(historical);
@@ -89,20 +93,37 @@ export function openHotelStrategies(db,{runtime,notify=false,now=()=>Math.floor(
     if(/[？?]/u.test(text)) return '疑问句未记为执行反馈。请明确说明已执行的动作和值。';
     if(!ids.length || !actor || role==='viewer') return '请由有操作权限的群成员引用对应策略。';
     if(old || latest()?.id!==row.id) return '该策略已过期或被更新，仅可回放。';
-    if(['批准','确认','拒绝'].includes(body)){
+    if(['批准','确认','確認','拒绝','拒絕','取消'].includes(body)){
       if(role!=='approver') return '处理策略需要审批权限。';
-      if(body!=='拒绝' && transition(row).label==='组合缺失，需核实') return '策略组合缺失，请先核实。';
-      const status=body==='拒绝'?'已拒绝':'已批准';
+      if(!['拒绝','拒絕','取消'].includes(body) && transition(row).label==='组合缺失，需核实') return '策略组合缺失，请先核实。';
+      const status=['拒绝','拒絕','取消'].includes(body)?'已拒绝':'已批准';
       db.prepare('INSERT OR IGNORE INTO icon_decisions VALUES(?,?,?,?)').run(row.id,status,actor,now());
       return title(row)+' '+db.prepare('SELECT status FROM icon_decisions WHERE plan=?').get(row.id).status;
     }
-    const water=body.match(completed)??body.match(finished);
-    const unit=body.match(unitDone);
+    const canonical=canonicalDevices(body).replace(/^己/,'已');
+    const spoken=fieldInput(canonical);
+    if(spoken?.type==='feedback' && spoken.state!=='现场报称'){
+      db.prepare('INSERT INTO icon_evidence VALUES(?,?,?,?,?,?,?)')
+        .run(id,row.id,actor,spoken.state,spoken.names.join('、')||'设备待核对','文字',now());
+      return title(row)+' 已记录'+spoken.state+'，请补充实际运行反馈。';
+    }
+    const water=canonical.match(completed)??canonical.match(finished);
+    const unit=canonical.match(unitDone)??(spoken?.command && spoken.names.length===1?
+      [null,spoken.command==='ON'?'启动':'停止',spoken.names[0]]:null);
     let item,value;
-    if(water || imageValue!==undefined){
-      value=imageValue??Number(water[2].replace(',','.'));
+    if(water || spoken?.value!=null || imageValue!==undefined){
+      value=imageValue??spoken?.value??Number(water[2].replace(',','.'));
       if(!Number.isFinite(value) || value<4 || value>15 || !Number.isFinite(row.recommended_chws_sp_c)) return '无法核实该策略的供水设定值。';
-      const target=water?.[1]?.toUpperCase();
+      if(spoken?.names?.length>1){
+        if(spoken.names.some(name=>!row.recommended_on?.includes(name))) return '反馈设备与建议组合不符，请核对。';
+        for(const name of spoken.names){
+          db.prepare('INSERT INTO icon_evidence VALUES(?,?,?,?,?,?,?)')
+            .run(id+':'+name,row.id,actor,name+' 水温',String(value),imageValue===undefined?'文字':'照片',now());
+        }
+        return title(row)+' 已记录 '+spoken.names.join('、')+' 报称 '+value+'°C'+
+          (Math.abs(value-row.recommended_chws_sp_c)>tolerance?'，与建议设定不符':'')+'。待点位核实。';
+      }
+      const target=water?.[1]?.toUpperCase()??spoken?.names?.[0];
       if(target && !row.recommended_on?.includes(target)) return '该机组不在建议组合内，请核对机号。';
       item=target?target+' 水温':'水温';
     }else if(unit){

@@ -1,3 +1,5 @@
+import {fieldInput,family,planLabel} from './field-language.js';
+import {openEvidence} from './request-evidence.js';
 import {nextRequestId,requestIds,stripRequestIds,draftId,formatDraft} from './request-id.js';
 import {normalizeCommand,shortEdit,switchRequest,switchAction,switchLabel,REQUEST_OPTIONS} from './mention.js';
 import { DatabaseSync } from 'node:sqlite';
@@ -38,7 +40,7 @@ export function createPlant(path = ':memory:', secondApproval = new Set(), {live
   db.exec('BEGIN IMMEDIATE');
   try {
     const columns=new Set(db.prepare('PRAGMA table_info(ops)').all().map(c=>c.name));
-    for(const [name,type] of Object.entries({expires:'INTEGER',source_strategy:'TEXT',created:'INTEGER',replaces:'TEXT'})){
+    for(const [name,type] of Object.entries({expires:'INTEGER',source_strategy:'TEXT',created:'INTEGER',replaces:'TEXT',details:'TEXT'})){
       if(!columns.has(name)) db.exec(`ALTER TABLE ops ADD COLUMN ${name} ${type}`);
     }
     db.exec('COMMIT');
@@ -58,21 +60,36 @@ export function createPlant(path = ':memory:', secondApproval = new Set(), {live
     return role==='approver' || authors.includes(actor);
   }
   const switchFor=id=>get('SELECT kind,origin,target FROM equipment_switches WHERE op=?',id);
+  const evidence=openEvidence(db);
   function operationLabel(op){
+    if(op.details) return planLabel(JSON.parse(op.details));
     if(op.unit===null) return switchLabel(switchFor(op.id));
     return op.action+' '+op.unit+' 号机';
   }
-  function draft(unit,action,reason,deadline=null,source=null,policy=null,move=null,previousId=null) {
+  function draft(unit,action,reason,deadline=null,source=null,policy=null,move=null,previousId=null,plan=null) {
     const created=Math.floor(Date.now()/1000);
     const expires=previousId?deadline:Math.min(created+600,deadline??Infinity);
-    const id=nextRequestId(db,created,action,move,previousId);
-    run("INSERT INTO ops(id,unit,action,status,reason,expires,source_strategy,created,replaces) VALUES(?,?,?,'待确认',?,?,?,?,?)",
-      id,unit,action,reason,expires,source,created,previousId);
+    const sameAction=previousId && get('SELECT action FROM ops WHERE id=?',previousId).action===action;
+    const id=nextRequestId(db,created,action,move,sameAction?previousId:null);
+    const details=plan?JSON.stringify(plan):null;
+    run("INSERT INTO ops(id,unit,action,status,reason,expires,source_strategy,created,replaces,details) VALUES(?,?,?,'待确认',?,?,?,?,?,?)",
+      id,unit,action,reason,expires,source,created,previousId,details);
     if(move) run('INSERT INTO equipment_switches VALUES(?,?,?,?)',id,move.kind,move.from,move.to);
     if(policy) run("INSERT INTO request_policy VALUES(?,?,?)",id,JSON.stringify(policy.authors),Number(policy.independent));
-    const label=(live?'':'模拟 ')+operationLabel({id,unit,action});
+    const label=(live?'':'模拟 ')+operationLabel({id,unit,action,details});
     const basis=reason+(requiresPeer(policy)?'。'+peerPrompt:'');
     return formatDraft(id,label,basis,created,expires);
+  }
+  function draftPlan(plan,actor,previous,policy){
+    const singleChiller=plan.code==='WCC-ON'||plan.code==='WCC-OFF';
+    const step=plan.steps[0];
+    const unit=singleChiller?Number(step.device.at(-1)):null;
+    const action=singleChiller?(step.action==='ON'?'启动':'停止'):plan.code;
+    const authors=policy?JSON.parse(policy.authors):[];
+    if(actor && !authors.includes(actor)) authors.push(actor);
+    const independent=requiresPeer(policy) || (singleChiller?secondApproval.has(action):secondApproval.size>0);
+    return draft(unit,action,plan.reason??(previous?'工程师修改申请':'工程师直接要求'),
+      previous?.expires,previous?.source_strategy,{authors,independent},null,previous?.id,singleChiller?null:plan);
   }
   db.exec("CREATE TABLE IF NOT EXISTS mode_setting(id INTEGER PRIMARY KEY, mode TEXT, revision INTEGER); INSERT OR IGNORE INTO mode_setting VALUES(1,'手动批准',0); CREATE TABLE IF NOT EXISTS mode_poll(message TEXT PRIMARY KEY, revision INTEGER, expires INTEGER)");
   const setting=()=>get('SELECT mode,revision FROM mode_setting WHERE id=1');
@@ -112,7 +129,7 @@ export function createPlant(path = ':memory:', secondApproval = new Set(), {live
       if(text==='取消') return '已取消这次询问。';
       text=(text.startsWith('查')?'查询 ':'启动 ')+pending.unit+' 号机';
     }
-    if(hotel && !askUnit && !intentChoice){
+    if(hotel && !askUnit && !intentChoice && !requestIds(quoted).length){
       const result=hotel.handle({id,text:observation?.intent==='need'?'当前策略':text,quoted,role,actor,imageValue});
       if(result!==null) return result;
     }
@@ -122,7 +139,8 @@ export function createPlant(path = ':memory:', secondApproval = new Set(), {live
     if(observation?.intent==='feedback'){
       if(role==='viewer') return '你当前拥有只读权限，可以查询设备状态。记录现场反馈需要操作权限。';
       run('INSERT INTO feedback VALUES(?,?)',id,text+' '+quoted);
-      if(live) return '已记录现场反馈。';
+      if(live) return evidence.record({id,actor,role,text},null,{state:'现场报称',
+        names:observation.unit?['WCC'+observation.unit]:[]});
       const point=get('SELECT running,sampled FROM points WHERE unit=?',observation.unit);
       return point
         ? '已记录现场反馈。模拟点位显示 '+observation.unit+' 号机'+(point.running?'运行':'停机')+'，采样时间 '+point.sampled+' UTC。'
@@ -137,22 +155,76 @@ export function createPlant(path = ':memory:', secondApproval = new Set(), {live
       return '模式更改已生效。当前策略模式：'+request+'。';
     }
     const ids=[...new Set(requestIds(t+' '+quoted))];
-    const op=ids.length===1 && get('SELECT * FROM ops WHERE id=?',ids[0]);
+    if(ids.length>1) return '请引用对应操作消息或附上唯一操作编号。';
+    const op=ids.length?get('SELECT * FROM ops WHERE id=?',ids[0]):null;
+    if(ids.length && !op) return '请引用对应操作消息或附上唯一操作编号。';
     const previousMove=op?.unit===null?switchFor(op.id):null;
     let body=normalizeCommand(stripRequestIds(t));
+    const input=fieldInput(body);
+    if(input?.error) return input.error;
+    if(input?.type==='notice') return null;
+    if(input?.type==='report') body='报告';
+    if(input?.type==='why' || input?.type==='waterQuery'){
+      if(!op){
+        if(!hotel) return '请引用对应策略。';
+        if(input.type==='why') return hotel.handle({text:'策略依据'});
+        return '以下为全站设定记录。各机实际设定值待核实。\n'+hotel.handle({text:'最新策略'});
+      }
+      if(input.type==='waterQuery') return evidence.progress(op);
+      body='为什么';
+    }
+    if(input?.type==='audit') return evidence.audit(input.names);
+    if(input?.type==='progress') return op?evidence.progress(op):'请引用要查询的申请。';
+    if(input?.type==='feedback' || imageValue!==undefined){
+      const report=imageValue===undefined?input:{names:input?.names??[],value:imageValue,state:'仪表照片'};
+      if(!live && !op && report.names.length===1 && family(report.names[0])==='WCC')
+        return route({id,text,actor,role,observation:{intent:'feedback',unit:Number(report.names[0].at(-1))}});
+      return evidence.record({id,actor,role,text},op,report);
+    }
+    if(input?.type==='need') return route({id,text:'当前策略',actor,role,observation:{intent:'need'}});
+    if(input?.type==='read'){
+      const name=input.names[0];
+      if(input.names.length===1 && family(name)==='WCC' && !input.detail) body='查询 '+name.at(-1)+' 号机';
+      else return 'equipment-read:'+input.names.join(',')+(input.detail?':detail':'');
+    }
+    const oldPlan=op?.details?JSON.parse(op.details):null;
     const revisedUnit=shortEdit(body);
-    if(revisedUnit){
+    if(revisedUnit && !oldPlan){
       if(!op) return '请引用对应操作消息或附上唯一操作编号。';
       if(!previousMove && revisedUnit>4) return '冷机编号范围是 1–4，请核对机号。';
       body=previousMove?'改成 '+previousMove.kind+revisedUnit:'改成 '+revisedUnit+' 号机';
     }
-    const move=switchRequest(body,op?.unit===null);
+    let plan=input?.type==='plan'?input:null;
+    if(input?.type==='actionEdit' || input?.type==='setEdit' || (oldPlan && revisedUnit)){
+      if(!op) return '请引用待修改的申请。';
+      const oldStep=oldPlan?.steps[0]??{device:'WCC'+op.unit,action:op.action==='启动'?'ON':'OFF'};
+      if(previousMove || oldPlan?.steps.length>1) return '请写出完整的新申请，保留各设备和步骤。';
+      const kind=family(oldStep.device);
+      const name=revisedUnit?kind+revisedUnit:oldStep.device;
+      const next=input?.action??oldStep.action;
+      if(!family(name) || (input?.type==='setEdit' && oldStep.action!=='SET') ||
+        (input?.type==='actionEdit' && oldStep.action==='SET')) return '请核对设备和原申请的动作类型。';
+      plan=fieldInput(next==='SET'?name+'设到'+(input?.value??oldStep.value)+'度':(next==='ON'?'启动':'停止')+name);
+      if(plan?.type!=='plan') return '请核对机号和设定值。';
+    }
+    if(plan && !op){
+      if(role==='viewer') return '提交操作申请需要操作权限或审批权限。';
+      return draftPlan(plan,actor);
+    }
+    let move=plan?null:switchRequest(body,op?.unit===null);
+    if(oldPlan && move?.revise && !move.from && oldPlan.steps.length===1){
+      if(move.kind!==family(oldPlan.steps[0].device)) return '设备类型不一致，请核对原申请。';
+      plan={...oldPlan,steps:[{...oldPlan.steps[0],device:move.kind+move.to}]};
+      move=null;
+    }
+
     if(move?.error) return move.error;
     if(move && !move.revise && !ids.length){
       if(role==='viewer') return '提交操作申请需要操作权限或审批权限。';
       if(move.from===move.to) return '转出和转入设备相同，请核对编号。';
       const action=switchAction(move.kind);
-      return draft(null,action,'工程师申请'+action,null,null,
+      const basis=/漏水/.test(body)?'现场报告水泵漏水':/[溫温]度[熱热]/.test(body)?'现场报告温度偏高':'工程师申请'+action;
+      return draft(null,action,basis,null,null,
         {authors:actor?[actor]:[],independent:secondApproval.size>0},move);
     }
     const unit=body.match(/(?<!\d)([1-4])\s*号机/);
@@ -163,14 +235,7 @@ export function createPlant(path = ':memory:', secondApproval = new Set(), {live
     }
     if(live && /^(报告|report)$/i.test(body)) return 'influx-read:report';
     if (/^(报告|report)$/i.test(body)) return '模拟运行报告：'+db.prepare('SELECT * FROM points ORDER BY unit').all().map(p=>p.unit+' 号机'+(p.running?'运行':'停机')).join('，')+'；累计模拟命令 '+get('SELECT count(*) n FROM commands').n+' 条。';
-    const direct=body.match(/^(启动|开启|关闭|停止)\s*([1-4])\s*号机$/);
-    if(direct){
-      if(role==='viewer') return '提交操作申请需要操作权限或审批权限。';
-      const action=['启动','开启'].includes(direct[1])?'启动':'停止';
-      return draft(+direct[2],action,'工程师直接要求',null,null,
-        {authors:actor?[actor]:[],independent:secondApproval.has(action)});
-    }
-    if(!move && !/^(确认|拒绝|修改|改成|为什么|暂缓|先别|已经手动|收到|可以)/.test(body)) return null;
+    if(!plan && !move && !/^(确认|拒绝|修改|改成|为什么|暂缓|先别|已经手动|收到|可以)/.test(body)) return null;
     if(body==='收到') return null;
     if(!op) return '请引用对应操作消息或附上唯一操作编号。';
     if(body.startsWith('为什么')) return op.id+' 的记录依据：'+op.reason+(op.source_strategy?'（来源策略：'+op.source_strategy+'）':'');
@@ -188,7 +253,18 @@ export function createPlant(path = ':memory:', secondApproval = new Set(), {live
     }
     if(/^(暂缓|先别)/.test(body)) {status('暂缓');return '已暂缓 '+op.id+(/为什么/.test(body)?'。记录依据：'+op.reason:'');}
     if(body==='拒绝') {status('已拒绝');return '已拒绝 '+op.id;}
+    if(plan){
+      const single=plan.code==='WCC-ON'||plan.code==='WCC-OFF';
+      const singleDeviceEdit=oldPlan?.steps.length===1 && plan.steps.length===1 &&
+        family(oldPlan.steps[0].device)===family(plan.steps[0].device) &&
+        (oldPlan.steps[0].action==='SET')===(plan.steps[0].action==='SET');
+      if(previousMove || (oldPlan?oldPlan.code!==plan.code && !singleDeviceEdit:!single))
+        return '设备或动作类型不一致，请核对原申请。';
+      status('已替换');
+      return draftPlan(plan,actor,op,policy);
+    }
     if(move || /^(修改为|改成)\s*[1-4]\s*号机$/.test(body)){
+      if(oldPlan) return '请写出完整的新申请，保留各设备和步骤。';
       if(move?.kind!==previousMove?.kind) return '设备类型不一致，请核对原申请。';
       if(move){
         move.from??=previousMove.origin;
@@ -203,9 +279,9 @@ export function createPlant(path = ':memory:', secondApproval = new Set(), {live
       return draft(move?null:+unit[1],op.action,'工程师修改了待确认操作的目标设备',op.expires,op.source_strategy,updatedPolicy,move,op.id);
     }
     const p=live?null:get('SELECT * FROM points WHERE unit=?',op.unit);
-    if(body.startsWith('已经手动')) {run('INSERT INTO feedback VALUES(?,?)',id,text+' '+quoted);status('暂缓');if(live || previousMove) return '已暂缓并记录现场反馈。';return '已暂缓并记录现场反馈；模拟点位显示'+(p.running?'运行':'停机')+'，请核对。';}
+    if(body.startsWith('已经手动')) {run('INSERT INTO feedback VALUES(?,?)',id,text+' '+quoted);status('暂缓');if(live || previousMove || oldPlan) return '已暂缓并记录现场反馈。';return '已暂缓并记录现场反馈；模拟点位显示'+(p.running?'运行':'停机')+'，请核对。';}
     if(body!=='确认') return '请明确回复「确认 '+op.id+'」、拒绝、暂缓或'+(previousMove?'改成 '+previousMove.kind+' 加目标编号。':'改成 3 号机。');
-    if(live || previousMove){status('已批准');return op.id+' · '+operationLabel(op)+'申请已批准。';}
+    if(live || previousMove || oldPlan){status('已批准');return op.id+' · '+operationLabel(op)+'申请已批准。';}
     // A confirmed target supersedes earlier conflicting proposals, even when
     // the unit already has the requested state. A draft alone changes nothing.
     run(`UPDATE ops SET status='已被后续确认取代'
@@ -266,6 +342,8 @@ export function createPlant(path = ':memory:', secondApproval = new Set(), {live
   }
   db.exec("CREATE TABLE IF NOT EXISTS outgoing_messages(id TEXT PRIMARY KEY)");
   db.exec("CREATE TABLE IF NOT EXISTS request_menu(message TEXT PRIMARY KEY, sender TEXT NOT NULL, expires INTEGER)");
+  if(!db.prepare('PRAGMA table_info(request_menu)').all().some(c=>c.name==='options'))
+    db.exec('ALTER TABLE request_menu ADD COLUMN options TEXT');
   // Outstanding checks from the previous version require a fresh vote.
   if(live) db.exec(`BEGIN IMMEDIATE;
     INSERT OR IGNORE INTO outbox(id,body)
@@ -276,12 +354,12 @@ export function createPlant(path = ':memory:', secondApproval = new Set(), {live
     COMMIT;`);
   const hotel=hotelIcon?openHotelStrategies(db,hotelIcon):null;
   return {
-    async offerRequestMenu(id,sender,send){
+    async offerRequestMenu(id,sender,send,options=REQUEST_OPTIONS){
       if(!run('INSERT OR IGNORE INTO messages VALUES(?)',id).changes) return;
       try{
-        const sent=await send(REQUEST_OPTIONS);
+        const sent=await send(options);
         run('DELETE FROM request_menu WHERE expires<=unixepoch()');
-        run('INSERT INTO request_menu VALUES(?,?,unixepoch()+300)',sent.id._serialized,sender);
+        run('INSERT INTO request_menu(message,sender,expires,options) VALUES(?,?,unixepoch()+300,?)',sent.id._serialized,sender,JSON.stringify(options));
       }catch(error){
         run('DELETE FROM messages WHERE id=?',id);
         throw error;
@@ -319,8 +397,9 @@ export function createPlant(path = ':memory:', secondApproval = new Set(), {live
     pendingPolls(){return db.prepare("SELECT message FROM polls JOIN ops ON polls.op=ops.id WHERE status IN ('待确认','暂缓') AND expires > unixepoch() UNION ALL SELECT message FROM mode_poll WHERE revision=(SELECT revision FROM mode_setting WHERE id=1) AND expires>unixepoch() UNION SELECT message FROM request_menu WHERE expires>unixepoch() UNION SELECT prompt AS message FROM clarifications WHERE until>unixepoch()*1000 UNION SELECT message FROM decided_poll WHERE decided>unixepoch()-86400 ORDER BY message").all();},
     bindPoll(message,op){run('INSERT INTO polls VALUES(?,?)',message,op);},
     vote(message,choice,voter,role='approver'){
-      if(REQUEST_OPTIONS.includes(choice)){
-        if(!voter) return null;
+      const menu=get('SELECT options FROM request_menu WHERE message=?',message);
+      if(menu){
+        if(!voter || !(menu.options?JSON.parse(menu.options):REQUEST_OPTIONS).includes(choice)) return null;
         return this.handle({id:'menu:'+message,menu:message,text:choice,actor:voter,role},'');
       }
       if(['需要助手处理','不用'].includes(choice)){

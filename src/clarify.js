@@ -1,3 +1,4 @@
+import {fieldInput} from './field-language.js';
 import {normalizeCommand} from './mention.js';
 import language from '../kb/language.json' with {type:'json'};
 // At most one outstanding clarification per sender in the configured group.
@@ -22,7 +23,11 @@ export function createClarifier(interpret, ask, store) {
       return item.until>Date.now() && answer === '需要' ? item.request : null;
     }
     if (item || m.mentionedIds?.length || m.isForwarded || /[@＠]/u.test(m.body)) return null;
-    const body=normalizeCommand(m.body.trim());
+    let body=normalizeCommand(m.body.trim());
+    const input=fieldInput(body);
+    if(input?.type==='read' && input.names.length===1 && input.names[0].startsWith('WCC'))
+      body='查询 '+input.names[0].at(-1)+' 号机';
+    if(input?.error || input?.type==='notice') return null;
     const fixed=/^(?:(?:查询|启动|停止)\s*[1-4]\s*号机|报告)$/u.test(body);
     if (!fixed && (!interpret || !language.cues.some(cue=>body.includes(cue)))) return null;
     const entry = {until: Date.now()+300000};

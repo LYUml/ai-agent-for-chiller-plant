@@ -12,7 +12,7 @@ export function nextRequestId(db,created,action,move,previousId){
   const local=hkt(created);
   const date=local.slice(2,10).replaceAll('-','');
   const minute=local.slice(11,16).replace(':','');
-  const event=move?move.kind+'-SW':action==='启动'?'WCC-ON':'WCC-OFF';
+  const event=move?move.kind+'-SW':action==='启动'?'WCC-ON':action==='停止'?'WCC-OFF':action;
   const base=[event,date,minute].join('-');
   const exists=db.prepare('SELECT 1 FROM ops WHERE id=?');
   let id=base;
@@ -23,7 +23,7 @@ export function nextRequestId(db,created,action,move,previousId){
 }
 
 // Keep legacy IDs addressable, including edits to outstanding legacy requests.
-const event=/(?:WCC-(?:ON|OFF|SW)|(?:CT|CWP|PCHWP|SCHWP)-SW)/.source;
+const event=/(?:WCC-(?:ON|OFF|SW|SET|SEQ)|(?:CT|CWP|PCHWP|SCHWP)-(?:SW|ON|OFF))/.source;
 const minuteId=event+/-\d{6}-\d{4}/.source;
 const secondId=/\d{4}-\d{2}-\d{2}-\d{6}-/.source+event;
 const pattern=new RegExp(

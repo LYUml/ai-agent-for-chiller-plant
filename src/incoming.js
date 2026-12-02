@@ -1,10 +1,10 @@
 import {requestIds,stripRequestIds} from './request-id.js';
-import {evaluateStart} from './hotel-icon/start-check.js';
+import {fieldInput,reportAlias} from './field-language.js';
 import {hasPlanRef,isHotelInput} from './hotel-icon/strategy.js';
 import {photoSetpoint} from './hotel-icon/photo.js';
-import {readInflux,readSite,readStartPoints} from './influx.js';
-import {addressedText,normalizeCommand,shortEdit,switchRequest,unitNumber,REQUEST_OPTIONS} from './mention.js';
-import {modeRequest,MODES} from './plant.js';
+import {readInflux,readSite} from './influx.js';
+import {addressedText,normalizeCommand,shortEdit,switchRequest,unitNumber} from './mention.js';
+import {modeRequest} from './plant.js';
 
 // Keep identifiers intact when a single reply both pauses and questions a proposal.
 function pendingFollowup(text) {
@@ -30,7 +30,7 @@ export async function handleGroupVote(vote,messageId,{plant,actorFor,roleFor}){
   if(!voter) return;
   const option=vote.selectedOptions[0].name;
   const choice=option==='确认操作'?'确认':option==='取消操作'?'拒绝':option;
-  if(!['确认','拒绝','需要助手处理','不用',...MODES,...REQUEST_OPTIONS].includes(choice)) return;
+  if(typeof choice!=='string') return;
   const actor=await actorFor(voter);
   if(actor) return plant.vote(messageId,choice,actor,roleFor(actor));
 }
@@ -61,11 +61,17 @@ export async function handleIncoming(m,{plant,group,selfIds=[],isAutomatic,actor
     if(m.type==='image'){
       if(role==='viewer' || !m.hasQuotedMsg) return;
       const quote=await m.getQuotedMessage();
-      if(!quote?.fromMe || !quote.id?._serialized || !plant.isOutgoing(quote.id?._serialized) || !hasPlanRef(quote.body??'')) return;
+      if(!quote?.fromMe || !quote.id?._serialized || !plant.isOutgoing(quote.id?._serialized)) return;
+      const reference=quote.pollName || quote.body || '';
+      if(!hasPlanRef(reference) && !requestIds(reference).length) return;
       let value;
       try {value=await photoSetpoint(m);} catch {value=null;}
       if(value===null){await deliver('图片中的供水设定无法核实，请引用策略回复「已改到 7.5 度」等实际值。');return;}
-      const reply=plant.handle({id:m.id._serialized,text:'照片读数',quoted:quote.body,actor,role,imageValue:value});
+      const caption=fieldInput(text??body);
+      if(caption?.value!=null && caption.value!==value){await deliver('图片与文字读数不同，请核对。');return;}
+      const names=caption?.type==='feedback'?caption.names:[];
+      const report=names.length?names.join('及')+'已調'+value+'度':'照片读数';
+      const reply=plant.handle({id:m.id._serialized,text:report,quoted:reference,actor,role,imageValue:value});
       if(reply) await deliver(reply);
       return;
     }
@@ -73,7 +79,7 @@ export async function handleIncoming(m,{plant,group,selfIds=[],isAutomatic,actor
     const fromBot=q?.fromMe && q.id?._serialized && plant.isOutgoing(q.id._serialized);
     const proposalQuote=fromBot && requestIds(q.pollName || q.body || '').length>0;
     const choice=(text ?? body).trim().replace(/[。！!]+$/u,'');
-    if(!proposalQuote && /^(?:查(?:看|询|詢)?[状狀][态態]|申请启动|申請啟動|启动|啟動|开机|開機|取消)$/u.test(choice)){
+    if(!proposalQuote && !hasPlanRef(q?.body??'') && /^(?:查(?:看|询|詢)?[状狀][态態]|申请启动|申請啟動|启动|啟動|开机|開機|取消)$/u.test(choice)){
       const reply=plant.handle({id:m.id._serialized,actor,role,text:choice,intentChoice:true,
         quotedRequest:q?.id?._serialized});
       if(reply) await deliver(reply);
@@ -95,6 +101,9 @@ export async function handleIncoming(m,{plant,group,selfIds=[],isAutomatic,actor
     }
     if(text===null && !q && !/[@＠]/u.test(body)){
       const command=normalizeCommand(body);
+      const input=fieldInput(command);
+      if(['plan','menu','feedback','audit','need'].includes(input?.type) ||
+         (input?.type==='read' && (input.detail || !input.names[0].startsWith('WCC')))) text=command;
       const move=switchRequest(command);
       if(move?.from && !move.revise) text=command;
       if(/^(启动|停止) [1-4] 号机$|^(申请|申請|发起申请|發起申請)$/u.test(command)) text=command;
@@ -105,17 +114,8 @@ export async function handleIncoming(m,{plant,group,selfIds=[],isAutomatic,actor
       await plant.offerRequestMenu(m.id._serialized,actor,sendRequestPoll);
       return;
     }
-    const check=text.match(/^(?:检查|檢查)\s*([23二三])\s*[号號][机機]$/u);
-    if(check){
-      const unit='二2'.includes(check[1])?2:3;
-      let result;
-      try{result=evaluateStart(unit,await readStartPoints(unit)).summary;}
-      catch{result='暂时无法读取现场点位。';}
-      await sendGroup(result);
-      return;
-    }
-    const site=text.trim().match(/^(?:现场点位|現場點位|(?:查(?:询|詢)?|状态|狀態)\s*(?:WCC\s*([1-4])|([14])\s*[号號][机機]))$/iu);
-    if(site){await sendGroup(await readSite(Number(site[1]??site[2])||undefined));return;}
+    text=reportAlias(text);
+    if(/^(现场点位|現場點位)$/.test(text)){await sendGroup(await readSite());return;}
     const telemetry=text.trim().match(/^(?:查(?:询|詢)?\s*)?influxdb\s*([23])\s*[号號][机機]$/iu);
     if(telemetry){
       let reply;
@@ -124,15 +124,15 @@ export async function handleIncoming(m,{plant,group,selfIds=[],isAutomatic,actor
       await sendGroup(reply);
       return;
     }
-    if(plant.hotelEnabled && isHotelInput(text,planQuote)){
+    if(plant.hotelEnabled && !proposalQuote && isHotelInput(text,planQuote)){
       const reply=plant.handle({id:m.id._serialized,text,quoted:planQuote,actor,role});
       if(reply) await deliver(reply);
       return;
     }
     const refs=requestIds(text);
     const response=stripRequestIds(text);
-    if((proposalQuote || refs.length) && /^(?:确认|確認|拒绝|拒絕|取消)[。！!.]*$/u.test(response)){
-      text=[/^[确確]/u.test(response)?'确认':'拒绝',...refs].join(' ');
+    if((proposalQuote || refs.length) && /^(?:确认|確認|同意|批准|拒绝|拒絕|取消)[。！!.]*$/u.test(response)){
+      text=[/^(?:[确確]|同意|批准)/u.test(response)?'确认':'拒绝',...refs].join(' ');
     }
     text=normalizeCommand(pendingFollowup(text));
     const request=modeRequest(text);
@@ -142,8 +142,14 @@ export async function handleIncoming(m,{plant,group,selfIds=[],isAutomatic,actor
       await sendModePoll();
       return;
     }
+    const field=fieldInput(stripRequestIds(text));
+    if(field?.type==='menu'){
+      if(proposalQuote || refs.length){await deliver('请写明要修改的设备类型和编号。');return;}
+      await plant.offerRequestMenu(m.id._serialized,actor,sendRequestPoll,field.options);
+      return;
+    }
     const originalText=text;
-    if(!request && aiEnabled && !isDirectInput(text.trim())){
+    if(!request && !field && aiEnabled && !isDirectInput(text.trim())){
       try {
         text=await interpret(text);
       } catch (error) {
