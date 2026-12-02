@@ -35,12 +35,14 @@ export function createPlant(path = ':memory:', secondApproval = new Set(), {live
       CREATE TABLE IF NOT EXISTS commands(op TEXT PRIMARY KEY, submitted TEXT);
       INSERT OR IGNORE INTO points VALUES(1,0,CURRENT_TIMESTAMP),(2,0,CURRENT_TIMESTAMP),(3,0,CURRENT_TIMESTAMP),(4,0,CURRENT_TIMESTAMP);`);
   }
-  if (!db.prepare('PRAGMA table_info(ops)').all().some(column => column.name === 'expires')) {
-    db.exec('ALTER TABLE ops ADD COLUMN expires INTEGER');
-  }
-  if (!db.prepare('PRAGMA table_info(ops)').all().some(column => column.name === 'source_strategy')) {
-    db.exec('ALTER TABLE ops ADD COLUMN source_strategy TEXT');
-  }
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const columns=new Set(db.prepare('PRAGMA table_info(ops)').all().map(c=>c.name));
+    for(const [name,type] of Object.entries({expires:'INTEGER',source_strategy:'TEXT',created:'INTEGER',replaces:'TEXT'})){
+      if(!columns.has(name)) db.exec(`ALTER TABLE ops ADD COLUMN ${name} ${type}`);
+    }
+    db.exec('COMMIT');
+  }catch(error){db.exec('ROLLBACK');throw error;}
   const run = (sql,...args) => db.prepare(sql).run(...args);
   const get = (sql,...args) => db.prepare(sql).get(...args);
   db.exec('CREATE TABLE IF NOT EXISTS request_policy(op TEXT PRIMARY KEY, authors TEXT NOT NULL, independent INTEGER NOT NULL)');
@@ -60,16 +62,17 @@ export function createPlant(path = ':memory:', secondApproval = new Set(), {live
     if(op.unit===null) return switchLabel(switchFor(op.id));
     return op.action+' '+op.unit+' 号机';
   }
-  function draft(unit,action,reason,deadline=null,source=null,policy=null,move=null) {
+  function draft(unit,action,reason,deadline=null,source=null,policy=null,move=null,previousId=null) {
     const created=Math.floor(Date.now()/1000);
-    const expires=Math.min(created+600,deadline??Infinity);
-    const id=nextRequestId(db,created,action,move);
-    run("INSERT INTO ops(id,unit,action,status,reason,expires,source_strategy) VALUES(?,?,?,'待确认',?,?,?)",id,unit,action,reason,expires,source);
+    const expires=previousId?deadline:Math.min(created+600,deadline??Infinity);
+    const id=nextRequestId(db,created,action,move,previousId);
+    run("INSERT INTO ops(id,unit,action,status,reason,expires,source_strategy,created,replaces) VALUES(?,?,?,'待确认',?,?,?,?,?)",
+      id,unit,action,reason,expires,source,created,previousId);
     if(move) run('INSERT INTO equipment_switches VALUES(?,?,?,?)',id,move.kind,move.from,move.to);
     if(policy) run("INSERT INTO request_policy VALUES(?,?,?)",id,JSON.stringify(policy.authors),Number(policy.independent));
     const label=(live?'':'模拟 ')+operationLabel({id,unit,action});
     const basis=reason+(requiresPeer(policy)?'。'+peerPrompt:'');
-    return formatDraft(id,label,basis,Math.max(0,expires-created));
+    return formatDraft(id,label,basis,created,expires);
   }
   db.exec("CREATE TABLE IF NOT EXISTS mode_setting(id INTEGER PRIMARY KEY, mode TEXT, revision INTEGER); INSERT OR IGNORE INTO mode_setting VALUES(1,'手动批准',0); CREATE TABLE IF NOT EXISTS mode_poll(message TEXT PRIMARY KEY, revision INTEGER, expires INTEGER)");
   const setting=()=>get('SELECT mode,revision FROM mode_setting WHERE id=1');
@@ -191,7 +194,7 @@ export function createPlant(path = ':memory:', secondApproval = new Set(), {live
       const updatedPolicy=policy || independent ? {
         authors:[...new Set([...authors,actor].filter(Boolean))],independent
       } : null;
-      return draft(move?null:+unit[1],op.action,'工程师修改了待确认操作的目标设备',op.expires,op.source_strategy,updatedPolicy,move);
+      return draft(move?null:+unit[1],op.action,'工程师修改了待确认操作的目标设备',op.expires,op.source_strategy,updatedPolicy,move,op.id);
     }
     const p=live?null:get('SELECT * FROM points WHERE unit=?',op.unit);
     if(body.startsWith('已经手动')) {run('INSERT INTO feedback VALUES(?,?)',id,text+' '+quoted);status('暂缓');if(live || previousMove) return '已暂缓并记录现场反馈。';return '已暂缓并记录现场反馈；模拟点位显示'+(p.running?'运行':'停机')+'，请核对。';}
