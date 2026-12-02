@@ -20,7 +20,7 @@ export function unitNumber(label){
 const polite=/^(?:(?:发起申请|發起申請|申请|申請|请|請|麻烦|麻煩|唔該|帮我|幫我|帮忙|幫忙|再)[,，\s]*)+/u;
 export function requestPhrase(text){
   return text.normalize('NFKC').replace(/[🙏\uFE0F]/gu,'').trim().replace(polite,'')
-    .replace(/(?:[,，\s]*(?:吧|啦|唔該|谢谢|謝謝|多謝|多谢|thxs))?[。！!.]*$/u,'').trim();
+    .replace(/(?:[,，\s]*(?:吧|啦|唔[該该][曬晒]?|谢谢|謝謝|多謝|多谢|thxs))?[。！!.]*$/u,'').trim();
 }
 const command=/^(加开|加開|开启|開啟|启动|啟動|开|開|停止|关闭|關閉|关|關|停|改成|改为|改為|修改为|修改為|换成|換成|改|换|換)\s*(?:一下|下|多一?部)?\s*(?:([一二三四1-4])\s*[号號]\s*[机機]|(?:WCC|CH)[-\s]*([1-4]))$/iu;
 const deviceFirst=/^([一二三四1-4]\s*[号號]\s*[机機]|(?:WCC|CH)[-\s]*[1-4])\s*(加开|加開|启动|啟動|开|開|停止|关|關|停)(?:一下|下)?$/iu;

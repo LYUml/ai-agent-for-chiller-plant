@@ -125,3 +125,14 @@ test('B4 泵编号与多个候选泵需要明确选择，历史下发通知不�
   const [,seq]=await ask('先起 WCC1，再切走 CH2');
   assert.match(seq.pollName,/启动 WCC1 → 停止 WCC2/);
 });
+
+test('未提及机器人的粤语换机保留先停后开及停机条件',async()=>{
+  const {ask,vote}=group();
+  const [card,poll]=await ask('現在可以停CH1机，\n停機後再+CH4號行機， 唔該曬');
+  assert.match(card.body,/WCC-SEQ-.*\n\[申请\] 停止 WCC1 → 确认停机后 启动 WCC4/);
+  assert.deepEqual(poll.options,['确认操作','取消操作']);
+  assert.match(await vote(poll,'取消操作'),/已拒绝/);
+  for(const body of ['先开CH1，停机后再开CH4','不要停CH1机，停機後再+CH4號行機']){
+    assert.ok((await ask('@bot '+body)).every(m=>!m.pollName));
+  }
+});

@@ -23,6 +23,10 @@ function deviceList(text){
 }
 
 function oneAction(text){
+  // Field shorthand can repeat the equipment suffix after CH1, or use +CH4號行機.
+  text=text.replace(/(WCC[1-4])\s*(?:[號号]\s*)?[机機]$/u,'$1')
+    .replace(/^\+?\s*(WCC[1-4])\s*[號号]?\s*行[機机]$/u,'启动 $1')
+    .replace(/^\+\s*(WCC[1-4])$/u,'启动 $1');
   const name=text.match(tokens)?.[0];
   if(!name || !family(name)) return null;
   const word=text.replace(name,'').trim();
@@ -53,7 +57,7 @@ export function stepLabel(step){
 export function planLabel(plan){
   if(plan.before) return plan.before.join('＋')+' → '+plan.after.join('＋')+'（'+plan.steps.map(stepLabel).join('、')+'）';
   if(plan.waitForRun) return plan.steps.map(stepLabel).join(' → 确认运行后 ');
-  return plan.steps.map(stepLabel).join(plan.ordered?' → ':'、');
+  return plan.steps.map(s=>(s.afterFeedback??'')+stepLabel(s)).join(plan.ordered?' → ':'、');
 }
 
 function plan(steps,details={}){
@@ -171,21 +175,33 @@ export function fieldInput(text){
   request=request.replace(/[,，]\s*(?:先提個停止操作|會場就嚟入人)$/u,'')
     .replace(/^幫手熄咗/u,'停').replace(/^用AI開(WCC[1-4])行机$/iu,'开$1');
   if(/可以幫手|可以幫我|可否代我|可唔可以代我/.test(request)) request=request.replace(/[嗎吗][?？]?$/u,'');
-  request=request.replace(/^(?:可以幫手|可否代我|可唔可以代我|替我|安排|依家幫手|而家|幫手|同我落實|將|把)/u,'')
+  request=request.replace(/^(?:[現现]在可以|而家可以(?=停|開|开)|可以幫手|可否代我|可唔可以代我|替我|安排|依家幫手|而家|幫手|同我落實|將|把)/u,'')
     .replace(/而家可以幫我/u,'').trim();
   if(uncertain.test(request) || completed.test(request)){
     if(names.length && /不要|唔好|別|别|如果|可能|考慮|考虑|準備|准备|明天|明早|稍後|稍后|「|引述/.test(request))
       return {error:'这条消息包含条件、转述或未来安排。要申请操作，请单独写明设备和动作。'};
     return null;
   }
-  const sequence=request.replace(/^先/u,'').split(/\s*[,，;；]?\s*(?:(?:确认|確認)[运運]行[后後]\s*)?(?:再|然[后後])\s*/u);
+  const sequence=request.replace(/^先/u,'').split(/\s*[,，;；]?\s*(?:(?:[确確][认認])?([运運]行|停[机機])[后後]\s*)?(?:再|然[后後])\s*/u);
   if(sequence.length>1){
-    const steps=sequence.map(s=>oneAction(s.trim())??settings(s.trim())?.[0]);
-    if(steps.some(s=>!s || family(s.device)!=='WCC') || sequence.some(s=>s.match(tokens)?.length!==1))
-      return {error:'请为每一步写明机号和动作。'};
+    // Captured conditions sit between the clauses they connect.
+    const steps=[];
+    for(let i=0;i<sequence.length;i+=2){
+      const clause=sequence[i].trim();
+      const step=oneAction(clause)??settings(clause)?.[0];
+      if(!step || family(step.device)!=='WCC' || clause.match(tokens)?.length!==1)
+        return {error:'请为每一步写明机号和动作。'};
+      const condition=sequence[i-1];
+      if(condition){
+        const stop=condition.startsWith('停');
+        if(steps.at(-1).action!==(stop?'OFF':'ON')) return {error:'前一步动作和等待条件不一致，请核对顺序。'};
+        step.afterFeedback=stop?'确认停机后 ':'确认运行后 ';
+      }
+      steps.push(step);
+    }
     if(new Set(steps.map(s=>s.device+':'+(s.action==='SET'?'SET':'RUN'))).size!==steps.length)
       return {error:'同一台设备有重复或冲突的步骤，请核对。'};
-    return plan(steps,{ordered:true,waitForRun:/确认运行后|確認運行後/.test(request)});
+    return plan(steps,{ordered:true});
   }
   const parts=request.replace(/^(?:由|从|從)/u,'').split(transfer);
   if(parts.length===2 && /[+&、,]|同|及|WCC[1-4]\s+WCC/u.test(request)){
