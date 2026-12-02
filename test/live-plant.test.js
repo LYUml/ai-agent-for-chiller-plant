@@ -192,3 +192,37 @@ test('三类水泵均可直接出票；引用改目标或整条切换只保留�
     assert.equal(typeof (await ask('@bot '+body)).content,'string');
   }
 });
+
+test('截图中的 wcc2转wcc1 有无提及均出票，切换和单机启动分别编号',async()=>{
+  const {plant,ctx,sent}=await switchGroup();
+  let seq=0;
+  async function ask(body,extra={}){
+    const count=sent.length;
+    await handleIncoming({type:'chat',from:'g',author:'engineer',id:{_serialized:'msg'+seq++},body,...extra},ctx);
+    return sent.slice(count);
+  }
+  const [card,first]=await ask('wcc2转wcc1');
+  assert.match(card.content,/^\[编号\] WCC-SW-\d{6}-\d{4}\n\[申请\] 切换机组 WCC2 → WCC1\n\[依据\] 工程师申请切换机组\n\[时效\] 10min/);
+  assert.equal(first.pollName,card.content.split('\n').slice(0,2).join('\n'));
+  assert.deepEqual(first.content.pollOptions.map(option=>option.name),['确认操作','取消操作']);
+  const [,revised]=await ask('改成WCC3',{hasQuotedMsg:true,getQuotedMessage:async()=>first});
+  assert.match(revised.pollName,/-R2\n\[申请\] 切换机组 WCC2 → WCC3/);
+  assert.match(plant.vote(first.id._serialized,'确认','engineer'),/已替换/);
+  assert.match(plant.vote(revised.id._serialized,'确认','engineer'),/WCC2 → WCC3申请已批准/);
+  for(const [body,extra] of [
+    ['@99 wcc2转wcc1',{mentionedIds:['99@lid']}],
+    ['@bot CH2轉CH1',{fromMe:true,to:'g',author:undefined}],
+    ['二號機轉一號機',{}],['WCC2 → 1',{}]
+  ]){
+    const [,poll]=await ask(body,extra);
+    assert.match(poll.pollName,/WCC2 → WCC1/);
+    assert.match(plant.vote(poll.id._serialized,'拒绝','engineer'),/已拒绝/);
+  }
+  const [,start]=await ask('加开wcc4');
+  assert.match(start.pollName,/WCC-ON-.*\n\[申请\] 启动 4 号机/);
+  for(const body of ['WCC2转2','CH2转CT1','WCC2转5','不要WCC2转WCC1','已从WCC2转WCC1','WCC2转WCC1？']){
+    const replies=await ask('@bot '+body);
+    assert.equal(replies.length,1);
+    assert.equal(typeof replies[0].content,'string');
+  }
+});

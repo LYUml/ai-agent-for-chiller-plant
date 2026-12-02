@@ -23,7 +23,7 @@ export function nextRequestId(db,created,action,move,previousId){
 }
 
 // Keep legacy IDs addressable, including edits to outstanding legacy requests.
-const event=/(?:WCC-(?:ON|OFF)|(?:CT|CWP|PCHWP|SCHWP)-SW)/.source;
+const event=/(?:WCC-(?:ON|OFF|SW)|(?:CT|CWP|PCHWP|SCHWP)-SW)/.source;
 const minuteId=event+/-\d{6}-\d{4}/.source;
 const secondId=/\d{4}-\d{2}-\d{2}-\d{6}-/.source+event;
 const pattern=new RegExp(

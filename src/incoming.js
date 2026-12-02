@@ -16,7 +16,7 @@ function pendingFollowup(text) {
 
 function isDirectInput(text) {
   text=stripRequestIds(text);
-  if (switchRequest(text)) return true;
+  if (switchRequest(text,true)) return true;
   if (/^(确认|拒绝|修改|改成|为什么|暂缓|先别|已经手动)/u.test(text)) return true;
   if (/^(收到|可以)$|^(报告|report)$/iu.test(text)) return true;
   return /^(查询|状态|启动|开启|关闭|停止)\s*[1-4]\s*号机$/u.test(text);

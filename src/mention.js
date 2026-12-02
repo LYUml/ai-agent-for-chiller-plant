@@ -30,6 +30,7 @@ export function normalizeCommand(text){
 }
 
 const equipment={
+  WCC:{name:'机组',aliases:'WCC|CH|冷[机機]|[机機](?:[组組])?',max:4},
   CT:{name:'冷却塔',aliases:'CT|冷[却卻]塔|散[热熱]塔|水塔',max:4},
   CWP:{name:'冷却水泵',aliases:'CWP|冷[却卻]水泵',max:6,groupEnd:4},
   PCHWP:{name:'一次冷冻水泵',aliases:'PCHWP|一次冷[冻凍]水泵',max:6,groupEnd:4},
@@ -45,13 +46,17 @@ const devices=Object.entries(equipment).map(([kind,{aliases,max}])=>{
 const transfer=/(?:切[换換]?|[转轉][换換]?|[换換])(?:去|到|至|成|为|為)?|→|->|=>|\bto\b/iu;
 const edit=/^(?:修改[为為]|改[成为為]?|[换換]成)/u;
 
-export function switchLabel({kind,origin,target}){
-  const {name,groupEnd}=equipment[kind];
-  const cross=groupEnd && (origin<=groupEnd)!==(target<=groupEnd);
-  return `切换${name} ${kind}${origin} → ${kind}${target}`+(cross?'（跨组）':'');
+export function switchAction(kind){
+  return '切换'+equipment[kind].name;
 }
 
-export function switchRequest(text){
+export function switchLabel({kind,origin,target}){
+  const {groupEnd}=equipment[kind];
+  const cross=groupEnd && (origin<=groupEnd)!==(target<=groupEnd);
+  return `${switchAction(kind)} ${kind}${origin} → ${kind}${target}`+(cross?'（跨组）':'');
+}
+
+export function switchRequest(text,editingSwitch=false){
   const phrase=text.normalize('NFKC').trim().replace(polite,'').replace(/[。！!.]+$/u,'');
   const matches=devices.filter(d=>d.marker.test(phrase));
   if(!matches.length) return null;
@@ -59,6 +64,13 @@ export function switchRequest(text){
   const {id,kind,max}=matches[0];
   const revise=edit.test(phrase);
   const parts=phrase.replace(edit,'').trim().replace(/^(?:把|将|將|从|從)/u,'').split(transfer);
+  // Single-chiller commands use the start/stop handler. A target-only edit
+  // belongs to a transfer only when the referenced request is itself a transfer.
+  if(kind==='WCC' && !(editingSwitch && revise)){
+    if(parts.length===1) return null;
+    // In status questions such as “二号机转起来没有”, 转 means running.
+    if(parts.length===2 && /(?:[运運][转轉]|[转轉](?:起|緊|着|著|了|咗))/.test(phrase)) return null;
+  }
   function parse(value){
     const match=id.exec(value.trim());
     return match?unitNumber(match[1]??match[2]):null;
@@ -72,6 +84,6 @@ export function switchRequest(text){
       if(to && to<=max) return {revise,kind,from:first,to};
     }
   }
-  const noun=kind==='CT'?'塔':'泵';
+  const noun=equipment[kind].name;
   return {error:`请明确转出${noun}和转入${noun}，例如「${kind}1 转 ${kind}2」。可选 ${kind}1–${kind}${max}。`};
 }

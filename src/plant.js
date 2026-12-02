@@ -1,5 +1,5 @@
 import {nextRequestId,requestIds,stripRequestIds,draftId,formatDraft} from './request-id.js';
-import {normalizeCommand,switchRequest,switchLabel,REQUEST_OPTIONS} from './mention.js';
+import {normalizeCommand,switchRequest,switchAction,switchLabel,REQUEST_OPTIONS} from './mention.js';
 import { DatabaseSync } from 'node:sqlite';
 import {openHotelStrategies} from './hotel-icon/strategy.js';
 import { randomUUID } from 'node:crypto';
@@ -139,12 +139,12 @@ export function createPlant(path = ':memory:', secondApproval = new Set(), {live
     const ids=[...new Set(requestIds(t+' '+quoted))];
     const op=ids.length===1 && get('SELECT * FROM ops WHERE id=?',ids[0]);
     const body=normalizeCommand(stripRequestIds(t));
-    const move=switchRequest(body);
+    const move=switchRequest(body,op?.unit===null);
     if(move?.error) return move.error;
     if(move && !move.revise && !ids.length){
       if(role==='viewer') return '提交操作申请需要操作权限或审批权限。';
       if(move.from===move.to) return '转出和转入设备相同，请核对编号。';
-      const action=move.kind==='CT'?'切换冷却塔':'切换水泵';
+      const action=switchAction(move.kind);
       return draft(null,action,'工程师申请'+action,null,null,
         {authors:actor?[actor]:[],independent:secondApproval.size>0},move);
     }
