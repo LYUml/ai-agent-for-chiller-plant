@@ -28,7 +28,7 @@ export function createPlant(path = ':memory:', secondApproval = new Set(), {live
   }else{
     db.exec(`CREATE TABLE IF NOT EXISTS points(unit INTEGER PRIMARY KEY, running INTEGER, sampled TEXT);
       CREATE TABLE IF NOT EXISTS commands(op TEXT PRIMARY KEY, submitted TEXT);
-      INSERT OR IGNORE INTO points VALUES(2,0,CURRENT_TIMESTAMP),(3,0,CURRENT_TIMESTAMP);`);
+      INSERT OR IGNORE INTO points VALUES(1,0,CURRENT_TIMESTAMP),(2,0,CURRENT_TIMESTAMP),(3,0,CURRENT_TIMESTAMP),(4,0,CURRENT_TIMESTAMP);`);
   }
   if (!db.prepare('PRAGMA table_info(ops)').all().some(column => column.name === 'expires')) {
     db.exec('ALTER TABLE ops ADD COLUMN expires INTEGER');
@@ -121,8 +121,8 @@ export function createPlant(path = ':memory:', secondApproval = new Set(), {live
     const references=(t+' '+quoted).match(/S[0-9a-f]{8}\b/gi) ?? [];
     const ids=[...new Set(references.map(id=>'S'+id.slice(1).toLowerCase()))];
     const op=ids.length===1 && get('SELECT * FROM ops WHERE id=?',ids[0]);
-    const body=t.replace(/S[0-9a-f]{8}\b/gi,'').trim();
-    const unit=body.match(/([23])\s*号机/);
+    const body=normalizeCommand(t.replace(/S[0-9a-f]{8}\b/gi,'').trim());
+    const unit=body.match(/(?<!\d)([1-4])\s*号机/);
     if (/^(查询|状态|现在|.*开了吗)/.test(body) && unit) {
       if(live) return 'influx-read:'+unit[1];
       const p=get('SELECT * FROM points WHERE unit=?',+unit[1]);
@@ -130,7 +130,7 @@ export function createPlant(path = ':memory:', secondApproval = new Set(), {live
     }
     if(live && /^(报告|report)$/i.test(body)) return 'influx-read:report';
     if (/^(报告|report)$/i.test(body)) return '模拟运行报告：'+db.prepare('SELECT * FROM points ORDER BY unit').all().map(p=>p.unit+' 号机'+(p.running?'运行':'停机')).join('，')+'；累计模拟命令 '+get('SELECT count(*) n FROM commands').n+' 条。';
-    const direct=body.match(/^(启动|开启|关闭|停止)\s*([23])\s*号机$/);
+    const direct=body.match(/^(启动|开启|关闭|停止)\s*([1-4])\s*号机$/);
     if(direct){
       if(role==='viewer') return '提交操作申请需要操作权限或审批权限。';
       const action=['启动','开启'].includes(direct[1])?'启动':'停止';
@@ -155,7 +155,7 @@ export function createPlant(path = ':memory:', secondApproval = new Set(), {live
     }
     if(/^(暂缓|先别)/.test(body)) {status('暂缓');return '已暂缓 '+op.id+(/为什么/.test(body)?'。记录依据：'+op.reason:'');}
     if(body==='拒绝') {status('已拒绝');return '已拒绝 '+op.id;}
-    if(/^(修改为|改成)\s*[23]\s*号机$/.test(body)){
+    if(/^(修改为|改成)\s*[1-4]\s*号机$/.test(body)){
       status('已替换');
       const independent=requiresPeer(policy) || secondApproval.has(op.action);
       const updatedPolicy=policy || independent ? {

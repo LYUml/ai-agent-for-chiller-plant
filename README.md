@@ -1,6 +1,6 @@
 # WhatsApp Chiller Plant Agent
 
-The configured WhatsApp group can review Hotel ICON operating recommendations, check plant observations, record operator feedback, and approve proposals. The offline demo uses two simulated chillers. Group mode uses read-only plant data. Set DEEPSEEK_API_KEY in the local .env to enable the optional natural-language classifier.
+The configured WhatsApp group can review Hotel ICON operating recommendations, check plant observations, record operator feedback, and approve proposals. The offline demo uses four simulated chillers. Group mode uses read-only plant data. Set DEEPSEEK_API_KEY in the local .env to enable the optional natural-language classifier.
 
 ## Hotel ICON 接入
 
@@ -37,7 +37,7 @@ npm run hotel -- replay 历史策略 2026-11-07 11:02
 | 群成员发的消息 | 机器人回复 |
 | --- | --- |
 | 单独发送 `@bot`、原生提及机器人或发送 `发起申请` | 给发起人一张五分钟有效的选择票。选择启停后生成审批票 |
-| `@bot 开启二号机`、`申请开启二号机`、`停止三号机` | 立即回复带编号的申请和「确认操作／取消操作」投票，十分钟有效 |
+| `@bot 加开一号机`、`麻煩加開 WCC4`、`申请开启二号机`、`停止三号机` | 立即回复带编号的申请和「确认操作／取消操作」投票，十分钟有效 |
 | 引用申请或投票回复 `改成三号机` | 旧申请失效，发出新申请和新投票。修改人可以自己确认 |
 | `@bot 检查二号机` | 单独查看运行、功率、自动模式、故障反馈和采样时间 |
 | `@bot 查询 2 号机` 或 `@bot 报告` | 直接返回查询结果 |

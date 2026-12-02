@@ -42,6 +42,8 @@ export async function readInflux(unit, env) {
 
 // Resolve read requests after the SQLite transaction, including replayed clarifications.
 export async function resolvePlantReply(reply, read=readInflux) {
+  const status=/^influx-read:([14])$/.exec(reply);
+  if(status) return readSite(Number(status[1]));
   const request=/^influx-read:(2|3|report)$/.exec(reply);
   if(!request) return reply;
   const units=request[1]==='report'?[2,3]:[Number(request[1])];

@@ -88,3 +88,31 @@ test('多账号群直接申请、原生提及、文字点名和修改都回审�
   assert.match(plant.vote(revision.id._serialized,'确认','b'),/启动 3 号机申请已批准/);
   assert.equal(plant.vote(revision.id._serialized,'确认','a'),null);
 });
+
+test('原生提及加开一号机直接生成 WhatsApp 单选审批票，可改为四号机',async()=>{
+  const {default:wa}=await import('whatsapp-web.js');
+  const plant=createPlant(':memory:',new Set(),{live:true});
+  const sent=[];
+  const send=content=>{
+    const message={id:{_serialized:'bot-'+sent.length},fromMe:true,content,pollName:content.pollName};
+    plant.rememberOutgoing(message.id._serialized);
+    sent.push(message);
+    return message;
+  };
+  const ctx={plant,group:'g',selfIds:['99@lid'],aiEnabled:true,
+    deliver:body=>deliverReply(plant,body,send,(title,choices)=>new wa.Poll(title,choices))};
+  const message={type:'chat',from:'g',author:'operator@lid',mentionedIds:['99@lid'],
+    body:'@99 加开一号机',id:{_serialized:'original'}};
+  await handleIncoming(message,ctx);
+  await handleIncoming(message,ctx);
+  assert.equal(sent.length,2);
+  const first=sent[1];
+  assert.ok(first.content instanceof wa.Poll);
+  assert.match(first.pollName,/启动 1 号机/);
+  assert.equal(first.content.options.allowMultipleAnswers,false);
+  assert.deepEqual(first.content.pollOptions.map(option=>option.name),['确认操作','取消操作']);
+  await handleIncoming({...message,body:'改成四號機',mentionedIds:[],id:{_serialized:'edit'},
+    hasQuotedMsg:true,getQuotedMessage:async()=>first},ctx);
+  assert.match(sent.at(-1).pollName,/启动 4 号机/);
+  assert.match(plant.vote(sent.at(-1).id._serialized,'确认',message.author),/4 号机申请已批准/);
+});

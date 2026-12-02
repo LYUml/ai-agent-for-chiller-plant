@@ -12,7 +12,7 @@ export async function flushReplies(plant, send) {
 }
 
 export async function deliverReply(plant, reply, send, makePoll, quotedMessageId) {
-  const draft = reply.match(/^\[(?:模拟|申请|仅审批) · 操作编号：(S[0-9a-f]{8})\] (启动|停止) ([23]) 号机/);
+  const draft = reply.match(/^\[(?:模拟|申请|仅审批) · 操作编号：(S[0-9a-f]{8})\] (启动|停止) ([1-4]) 号机/);
   if (draft) {
     const status = plant.proposalState(draft[1]);
     if (status !== '待确认') {
