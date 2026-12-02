@@ -25,14 +25,16 @@ export function createPlant(path = ':memory:', secondApproval = new Set(), {live
   db.exec('PRAGMA busy_timeout=5000');
   db.exec(`CREATE TABLE IF NOT EXISTS messages(id TEXT PRIMARY KEY);
     CREATE TABLE IF NOT EXISTS equipment_switches(op TEXT PRIMARY KEY,kind TEXT NOT NULL,origin INTEGER NOT NULL,target INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS operation_events(
+      op TEXT NOT NULL, status TEXT NOT NULL, actor TEXT, role TEXT, created INTEGER NOT NULL);
+    CREATE INDEX IF NOT EXISTS operation_event_time ON operation_events(op,created);
     CREATE TABLE IF NOT EXISTS ops(id TEXT PRIMARY KEY, unit INTEGER, action TEXT, status TEXT, reason TEXT);
     `);
   if(db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='tower_switches'").get()){
     db.exec("INSERT OR IGNORE INTO equipment_switches SELECT op,'CT',origin,target FROM tower_switches");
   }
-  if(live){
-    db.exec('BEGIN IMMEDIATE; DROP TABLE IF EXISTS points; DROP TABLE IF EXISTS commands; COMMIT');
-  }else{
+  // Older databases can contain simulator history. Live routing never reads it.
+  if(!live){
     db.exec(`CREATE TABLE IF NOT EXISTS points(unit INTEGER PRIMARY KEY, running INTEGER, sampled TEXT);
       CREATE TABLE IF NOT EXISTS commands(op TEXT PRIMARY KEY, submitted TEXT);
       INSERT OR IGNORE INTO points VALUES(1,0,CURRENT_TIMESTAMP),(2,0,CURRENT_TIMESTAMP),(3,0,CURRENT_TIMESTAMP),(4,0,CURRENT_TIMESTAMP);`);
@@ -162,6 +164,7 @@ export function createPlant(path = ':memory:', secondApproval = new Set(), {live
     let body=normalizeCommand(stripRequestIds(t));
     const input=fieldInput(body);
     if(input?.error) return input.error;
+    if(input?.type==='definition') return input.answer;
     if(input?.type==='notice') return null;
     if(input?.type==='report') body='报告';
     if(input?.type==='why' || input?.type==='waterQuery'){
@@ -246,7 +249,10 @@ export function createPlant(path = ':memory:', secondApproval = new Set(), {live
     const authors=policy?JSON.parse(policy.authors):[];
     if(role==='operator' && !authors.includes(actor)) return '仅可调整自己提交的申请。';
     if(op.status!=='待确认' && op.status!=='暂缓') return op.id+' 当前状态：'+op.status;
-    const status=s=>run('UPDATE ops SET status=? WHERE id=?',s,op.id);
+    const status=s=>{
+      run('UPDATE ops SET status=? WHERE id=?',s,op.id);
+      run('INSERT INTO operation_events(op,status,actor,role,created) VALUES(?,?,?,?,unixepoch())',op.id,s,actor,role);
+    };
     if (!op.expires || op.expires <= Date.now()/1000) {
       status('已过期');
       return '操作编号 '+op.id+' 已过期，请重新发起操作。';
@@ -340,7 +346,11 @@ export function createPlant(path = ':memory:', secondApproval = new Set(), {live
     if(op.status==='待确认' && op.expires*1000<=Date.now()) return '已过期';
     return op.status;
   }
-  db.exec("CREATE TABLE IF NOT EXISTS outgoing_messages(id TEXT PRIMARY KEY)");
+  db.exec(`CREATE TABLE IF NOT EXISTS outgoing_messages(id TEXT PRIMARY KEY);
+    CREATE TABLE IF NOT EXISTS group_link(id INTEGER PRIMARY KEY, enabled INTEGER, checked INTEGER, state TEXT);
+    CREATE TABLE IF NOT EXISTS sent_replies(message TEXT PRIMARY KEY, request TEXT, sent INTEGER);`);
+  if(!db.prepare('PRAGMA table_info(sent_replies)').all().some(c=>c.name==='ack'))
+    db.exec('ALTER TABLE sent_replies ADD COLUMN ack INTEGER');
   db.exec("CREATE TABLE IF NOT EXISTS request_menu(message TEXT PRIMARY KEY, sender TEXT NOT NULL, expires INTEGER)");
   if(!db.prepare('PRAGMA table_info(request_menu)').all().some(c=>c.name==='options'))
     db.exec('ALTER TABLE request_menu ADD COLUMN options TEXT');
@@ -367,7 +377,19 @@ export function createPlant(path = ':memory:', secondApproval = new Set(), {live
     },
     hotelEnabled:Boolean(hotel),
     refreshHotel:()=>hotel?.refresh(),
-    rememberOutgoing(id){run("INSERT OR IGNORE INTO outgoing_messages VALUES(?)",id);},
+    linkState(state){
+      run(`INSERT INTO group_link VALUES(1,unixepoch(),unixepoch(),?)
+        ON CONFLICT(id) DO UPDATE SET checked=excluded.checked,state=excluded.state`,state);
+      return get('SELECT enabled FROM group_link WHERE id=1').enabled;
+    },
+    hasMessage(id){return Boolean(get('SELECT 1 FROM messages WHERE id=?',id));},
+    rememberOutgoing(id,request){
+      run('INSERT OR IGNORE INTO outgoing_messages VALUES(?)',id);
+      if(request) run('INSERT OR IGNORE INTO sent_replies(message,request,sent) VALUES(?,?,unixepoch())',id,request);
+    },
+    updateReceipt(id,ack){
+      if(Number.isInteger(ack)) run('UPDATE sent_replies SET ack=? WHERE message=? AND (ack IS NULL OR ack<?)',ack,id,ack);
+    },
     isOutgoing(id){return Boolean(get("SELECT 1 FROM outgoing_messages WHERE id=?",id));},
     strategy,submitStrategy,setting,clarifications,proposalState,
     proposalLabel:id=>operationLabel(get('SELECT * FROM ops WHERE id=?',id)),
@@ -445,9 +467,11 @@ export function createPlant(path = ':memory:', secondApproval = new Set(), {live
       }
       const fresh=run('INSERT OR IGNORE INTO messages VALUES(?)',m.id).changes;
       const reply=fresh?(m.intervention && m.choice==='不用' ? null : route(m)):null;
+      if(reply && m.enqueueReply)
+        run('INSERT INTO outbox VALUES(?,?)','delivery:chat:'+m.id,reply);
       if(reply && decision) run('INSERT INTO decided_poll VALUES(?,?,?,?,unixepoch())',decision.message,decision.voter,decision.choice,decision.choice);
       if(reply && replyPrefix!==undefined) run('INSERT INTO outbox VALUES(?,?)',m.id,replyPrefix+reply);
-      db.exec('COMMIT');return reply;
+      db.exec('COMMIT');return m.enqueueReply?null:reply;
     } catch(e){db.exec('ROLLBACK');throw e;}
   }};
 }

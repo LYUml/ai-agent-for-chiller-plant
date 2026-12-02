@@ -187,6 +187,9 @@ def _match_forecast_actual(
         return pd.DataFrame(columns=["target_time_utc", "forecast_kw", "actual_kw"])
 
     actual = actual_history.rename(columns={"datetime_utc": "actual_time_utc", "load_kw": "actual_kw"})
+    # Sensor and forecast sources may use different datetime resolutions.
+    forecast = forecast.assign(target_time_utc=pd.to_datetime(forecast["target_time_utc"], utc=True).dt.as_unit("ns"))
+    actual = actual.assign(actual_time_utc=pd.to_datetime(actual["actual_time_utc"], utc=True).dt.as_unit("ns"))
     matched = pd.merge_asof(
         forecast.sort_values("target_time_utc"),
         actual.sort_values("actual_time_utc"),

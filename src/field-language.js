@@ -1,4 +1,5 @@
-import {equipment,unitNumber,canonicalDevices,requestPhrase,transfer,switchRequest} from './mention.js';
+import {nonCommand,observationIntent,actionPhrase,temperaturePhrase,orderedClauses} from './operating-language.js';
+import {equipment,smallAlias,largeAlias,unitNumber,canonicalDevices,requestPhrase,transfer,switchRequest} from './mention.js';
 
 const device=/^(WCC|CT|SCHWP|PCHWP|CWP)([1-6])$/;
 const tokens=/(?<![a-z0-9])(?:WCC|CT|SCHWP|PCHWP|CWP)[1-6](?!\d)/gi;
@@ -27,6 +28,7 @@ function oneAction(text){
   text=text.replace(/(WCC[1-4])\s*(?:[號号]\s*)?[机機]$/u,'$1')
     .replace(/^\+?\s*(WCC[1-4])\s*[號号]?\s*行[機机]$/u,'启动 $1')
     .replace(/^\+\s*(WCC[1-4])$/u,'启动 $1');
+  text=actionPhrase(text);
   const name=text.match(tokens)?.[0];
   if(!name || !family(name)) return null;
   const word=text.replace(name,'').trim();
@@ -39,6 +41,7 @@ function temperature(value){
 }
 
 function settings(text,inherited){
+  text=temperaturePhrase(text);
   const m=setVerb.exec(text);
   if(!m) return null;
   const head=text.slice(0,m.index).trim().replace(/^(把|[将將])/u,'').trim()
@@ -76,6 +79,7 @@ function choices(phrase){
     const targets=[...new Set(options.slice(2))].filter(n=>n!==options[1].at(-1));
     if(targets.length===2) return {type:'menu',options:targets.map(n=>options[1]+'转'+family(options[1])+n)};
   }
+  phrase=phrase.replace(/^(start|stop)\s+(?:unit\s+|#)?([1-6])$/iu,(_,verb,n)=>(verb.toLowerCase()==='start'?'开':'停')+n+'号');
   const single=phrase.match(/^(加?[开開]|[启啟][动動]|停[止]?|[关關])\s*([一二三四五六1-6])[号號]$/u);
   const pair=phrase.match(/^([一二三四五六1-6])[号號]\s*[转轉换換](?:到|行)?\s*([一二三四五六1-6])[号號]$/u);
   if(single || pair){
@@ -86,20 +90,17 @@ function choices(phrase){
       pair?k+b+'转'+k+a:(verbOf(single[1])==='ON'?'启动 ':'停止 ')+k+a);
     return {type:'menu',options};
   }
-  if(/^(?:加?[开開]|[启啟][动動])(?:[个個]|一[台部])?大[机機]$/.test(phrase))
-    return {type:'menu',options:[1,2,3].map(i=>'启动 '+i+' 号机')};
-  if(/^(?:加?[开開]|[启啟][动動])(?:[个個]|一[台部])?[小細细][机機]$/.test(phrase))
-    return plan([{device:'WCC4',action:'ON'}]);
   const destination=phrase.match(/^(?:可否)?[轉转]行(WCC[1-4])$/u);
   if(destination) return {type:'menu',options:[1,2,3,4].filter(n=>'WCC'+n!==destination[1]).map(n=>'WCC'+n+'转'+destination[1])};
-  if(/(?:由)?[小細细]機轉大機/.test(phrase) && !uncertain.test(phrase) && !completed.test(phrase))
-    return {type:'menu',options:[1,2,3].map(n=>'WCC4转WCC'+n)};
   return null;
 }
 
-const reportNames={'該模式':'改模式','该模式':'改模式','負荷預測':'负荷预测','預測誤差':'预测误差','冷卻塔狀態':'冷却塔状态','冷卻塔':'冷却塔','泵輪換':'泵轮换','策略依據':'策略依据','回路水溫':'回路水温','告警狀態':'告警状态','策略進度':'策略进度'};
+const reportNames={'load forecast':'负荷预测','forecast accuracy':'预测误差','tower status':'冷却塔状态',
+  'pump rotation':'泵轮换','alarms':'告警','latest strategy':'最新策略','current recommendation':'当前策略',
+  'comfort':'舒适度','plant report':'报告','change mode':'改模式','current mode':'当前模式',
+  '該模式':'改模式','该模式':'改模式','負荷預測':'负荷预测','預測誤差':'预测误差','冷卻塔狀態':'冷却塔状态','冷卻塔':'冷却塔','泵輪換':'泵轮换','策略依據':'策略依据','回路水溫':'回路水温','告警狀態':'告警状态','策略進度':'策略进度'};
 export function reportAlias(text){
-  const key=text.trim().replace(/[？?。!！]+$/u,'');
+  const key=text.trim().toLowerCase().replace(/[？?。!！]+$/u,'');
   const legacy=key.match(/^(?:查(?:询|詢)?\s*|[历歷]史策略\s*)?#?CHILLER-(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)$/i);
   if(legacy) return '历史策略 '+legacy.slice(1,4).join('-')+' '+legacy.slice(4).join(':');
   return Object.hasOwn(reportNames,key)?reportNames[key]:text.replace(/^歷史策略/u,'历史策略').replace(/^節能日報/u,'节能日报');
@@ -109,11 +110,70 @@ export function matchesModelTarget(text,unit){
   const phrase=canonicalDevices(text);
   const names=new Set(phrase.match(tokens));
   return names.size===1 && names.has('WCC'+unit) && !completed.test(phrase) &&
-    !/setpoint|°C|度|未|不要|別|别|唔好|不用|唔使|如果|明天|明早|稍後|稍后|可能|引述|考慮|考虑|同時|同时|然後|然后/u.test(phrase);
+    !nonCommand(phrase) && !/setpoint|°C|度|同時|同时|然後|然后|\bthen\b/iu.test(phrase);
+}
+
+function sequencePlan(phrase){
+  const clauses=orderedClauses(phrase.replace(/^(?:將|将|把|先)\s*/u,''));
+  if(!clauses) return null;
+  const steps=[];
+  for(const clause of clauses){
+    const text=clause.text.replace(/^先/u,'').replace(/^([开開停熄閂闩])咗(?=.+先$)/u,'$1');
+    const step=oneAction(text)??settings(text)?.[0];
+    if(!step || family(step.device)!=='WCC' || text.match(tokens)?.length!==1)
+      return {error:'请为每一步写明机号和动作。'};
+    if(clause.afterPrevious){
+      const previous=steps.at(-1);
+      if(!previous || previous.action==='SET') return {error:'请说明等待的状态。'};
+      step.afterFeedback=previous.action==='OFF'?'确认停机后 ':'确认运行后 ';
+    }else if(clause.wait){
+      const {device,action}=clause.wait;
+      const previous=steps.at(-1);
+      if(previous?.action!==action || (device && device!==previous.device))
+        return {error:'等待条件与上一步的设备或动作不一致，请核对顺序。'};
+      step.afterFeedback=action==='OFF'?'确认停机后 ':clause.wait.stable?'确认运行稳定后 ':'确认运行后 ';
+    }
+    steps.push(step);
+  }
+  if(new Set(steps.map(s=>s.device+':'+(s.action==='SET'?'SET':'RUN'))).size!==steps.length)
+    return {error:'同一台设备有重复或冲突的步骤，请核对。'};
+  return plan(steps,{ordered:true});
 }
 
 export function fieldInput(text){
-  const phrase=canonicalDevices(requestPhrase(text));
+  let phrase=canonicalDevices(requestPhrase(text));
+  // “熄咗部機先” is an imperative; “部機熄咗” is a report.
+  if(/先$/.test(phrase) || /^(?:[幫帮](?:手|我)|請|请|唔[該该]|麻[煩烦])/.test(text)){
+    phrase=phrase.replace(/([开開停熄閂闩])咗先$/u,'$1先').replace(/^([开開停熄閂闩])咗\s*(?=部|台|WCC|CT|CWP|[PS]CHWP)/u,'$1');
+  }
+  const size=smallAlias.test(phrase)?'small':largeAlias.test(phrase)?'large':null;
+  if(size){
+    const group=equipment.WCC[size];
+    if(/哪[台臺部]|幾號|几号|邊部|邊台|邊[個个]|which (?:one|unit|chiller)|what (?:is|are)/iu.test(phrase) ||
+       !phrase.replace(size==='small'?smallAlias:largeAlias,'').replace(/[?？]/u,'').trim())
+      return {type:'definition',answer:group.join('、')+' · '+(size==='small'?'小机 / 細機 / small chiller':'大机 / large chiller')};
+  }
+  if(largeAlias.test(phrase)){
+    const small=equipment.WCC.small[0];
+    const request=actionPhrase(phrase).replace(/(?:[个個]|一[部台]|\ba\s+|\bone\s+|\bthe\s+)/iu,'')
+      .replace(largeAlias,'大機').replace(smallAlias,small);
+    if(/^(?:开|启动|停|停止|add)\s*大機$/iu.test(request)){
+      const action=request.startsWith('停')?'停止':'启动';
+      return {type:'menu',options:equipment.WCC.large.map(name=>action+' '+name.at(-1)+' 号机')};
+    }
+    if(!nonCommand(phrase) && !completed.test(phrase) && request.includes(small)){
+      const direction=request.split(transfer);
+      if(direction.length===2 && direction[0].endsWith(small) && direction[1].trim().startsWith('大機'))
+        return {type:'menu',options:equipment.WCC.large.map(name=>small+'转'+name)};
+      if(direction.length===2 && direction[0].endsWith('大機') && direction[1].trim()===small)
+        return {type:'menu',options:equipment.WCC.large.map(name=>name+'转'+small)};
+    }
+    if(/查|狀態|状态|行緊|開咗未|有冇開|有没有开|running|status/i.test(phrase)) return {type:'read',names:equipment.WCC.large};
+  }
+  if(smallAlias.test(phrase)){
+    phrase=phrase.replace(smallAlias,equipment.WCC.small[0])
+      .replace(/(?:[个個]|一[部台]|\bthe\s+|\ba\s+)(?=WCC)/iu,'');
+  }
   const names=[...new Set(phrase.match(tokens)??[])].filter(family);
   if(/#CHILLER-\d|^\[(?:编号|申请)\]|^🤖/iu.test(phrase)) return {type:'notice'};
   if(/^(?:[换換]好了[嗎吗]|(?:申[请請]|策略)?[进進]度|完成了[嗎吗])[?？]?$/u.test(phrase)) return {type:'progress'};
@@ -132,8 +192,17 @@ export function fieldInput(text){
   if(/(?:需要|必要|要唔要|要不要|夠唔夠).*(?:加|[开開]|投入|多行)/u.test(phrase)) return {type:'need'};
   if(names.length && /查下|查吓|查一下|睇吓|睇下|check|(?:[开開停關关]|[运運]行).*(?:了[吗嗎]|[没沒].*[开開停關关]|咗未)|[风風]扇.*[?？嗎吗]|^(?:查|查[询詢]|[检檢]查|[状狀][态態])|(?:有冇|係咪|是否|有[无無]|有没有|仲).*(?:[运運][行转轉]|[开開]|行|[转轉]起|故障)|(?:停定|停低咗|開住|转起来|轉起來).*(?:没有|未)|[状狀][态態]$|想睇下|只查/iu.test(phrase))
     return {type:'read',names,detail:/^[检檢]查/u.test(phrase)};
-  const menu=choices(phrase);
+  const sequence=names.length?sequencePlan(phrase):null;
+  if(sequence?.type==='plan') return sequence;
+  const observation=observationIntent(phrase,names);
+  if(observation) return observation;
+  if(sequence && !completed.test(phrase)) return {...sequence,clarify:true};
+  if(names.length>1 && /^(?:start|stop|turn on|turn off) .* and (?:start|stop|turn on|turn off) /iu.test(phrase))
+    return {error:'Please specify the order, for example “start CH2 then stop CH4”.',clarify:true};
+  const menu=choices(phrase)??choices(actionPhrase(phrase));
   if(menu) return menu;
+  const setReport=temperaturePhrase(phrase).match(/^(?:(WCC[1-4])\s*)?(?:(?:was |has been )?set to|changed to|(?:已經|已|己)?(?:調|调|較|较|set)咗(?:去|到)?)\s*(\d+(?:\.\d+)?)\s*(?:°?\s*C|度)?$/iu);
+  if(setReport) return {type:'feedback',names,state:'现场报称',value:Number(setReport[2]),command:null};
   const simpleStatus=/^(?:已是|現已更改為|現已更改为|己ser|setpoint at)\s*(\d+(?:\.\d+)?)\s*(?:度|°C|C)?(?:出水)?$/iu.exec(phrase);
   const pictureValue=phrase.match(/^(?:(WCC[1-4](?:\s*(?:&|及|和|同|、)\s*(?:WCC)?[1-4])*)\s*)?(?:已|己)?(?:set|調|调)\s*(\d+(?:\.\d+)?)\s*(?:C|°C|度)?$/iu);
   if(pictureValue && !/^(?:请|請|麻煩|麻烦|申請|申请)/.test(text.trim())){
@@ -145,7 +214,7 @@ export function fieldInput(text){
       !uncertain.test(phrase) && !/^幫手熄咗/.test(phrase)){
 
     const sent=/(?:已|正在).*下[发發]|正在远控/u.test(phrase);
-    const m=setVerb.exec(phrase);
+    const m=setVerb.exec(temperaturePhrase(phrase));
     const value=simpleStatus?Number(simpleStatus[1]):m?temperature(m[1]):null;
     const state=sent?'下发报称':/故障|trip alarm|跳[停掣]|漏水|維修|检修|修理|大修|開唔到|不稳定|relinquish|暂停|還原|还原|reset/iu.test(phrase)?'现场状态':'现场报称';
     const stopped=/停|[关關]|熄咗/u.test(phrase);
@@ -181,27 +250,6 @@ export function fieldInput(text){
     if(names.length && /不要|唔好|別|别|如果|可能|考慮|考虑|準備|准备|明天|明早|稍後|稍后|「|引述/.test(request))
       return {error:'这条消息包含条件、转述或未来安排。要申请操作，请单独写明设备和动作。'};
     return null;
-  }
-  const sequence=request.replace(/^先/u,'').split(/\s*[,，;；]?\s*(?:(?:[确確][认認])?([运運]行|停[机機])[后後]\s*)?(?:再|然[后後])\s*/u);
-  if(sequence.length>1){
-    // Captured conditions sit between the clauses they connect.
-    const steps=[];
-    for(let i=0;i<sequence.length;i+=2){
-      const clause=sequence[i].trim();
-      const step=oneAction(clause)??settings(clause)?.[0];
-      if(!step || family(step.device)!=='WCC' || clause.match(tokens)?.length!==1)
-        return {error:'请为每一步写明机号和动作。'};
-      const condition=sequence[i-1];
-      if(condition){
-        const stop=condition.startsWith('停');
-        if(steps.at(-1).action!==(stop?'OFF':'ON')) return {error:'前一步动作和等待条件不一致，请核对顺序。'};
-        step.afterFeedback=stop?'确认停机后 ':'确认运行后 ';
-      }
-      steps.push(step);
-    }
-    if(new Set(steps.map(s=>s.device+':'+(s.action==='SET'?'SET':'RUN'))).size!==steps.length)
-      return {error:'同一台设备有重复或冲突的步骤，请核对。'};
-    return plan(steps,{ordered:true});
   }
   const parts=request.replace(/^(?:由|从|從)/u,'').split(transfer);
   if(parts.length===2 && /[+&、,]|同|及|WCC[1-4]\s+WCC/u.test(request)){

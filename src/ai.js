@@ -1,3 +1,4 @@
+import {equipment} from './mention.js';
 import {matchesModelTarget} from './field-language.js';
 import language from '../kb/language.json' with {type:'json'};
 // The model can suggest a query or a draft, never an approval.
@@ -17,7 +18,7 @@ export async function classify(text) {
       model: process.env.DEEPSEEK_MODEL || 'deepseek-flash',
       temperature:0, thinking: {type:'disabled'}, response_format: {type:'json_object'},
       messages: [
-        {role:'system', content:'冷站测试群意图分类。只输出 JSON {"intent":"status","unit":2}。status 表示询问机组是否运行，例如二号机现在转起来没有；start 或 stop 表示明确请求启停，后续必须人工确认。report 表示查询报告，why 表示询问策略依据。询问是否需要加机用 need；已执行或报告故障用 feedback；闲聊、否定、复合指令、引述、确认或不确定用 ignore。设备编号1到4，CH4和四号机都是4，缺设备用null。只查询且要求不要操作时优先 status。转述已经完成的动作是 feedback，包括“师傅说已经停了”；引用未执行的命令才 ignore。'+language.terms},
+        {role:'system', content:'冷站测试群意图分类。只输出 JSON {"intent":"status","unit":2}。status 表示询问机组是否运行，例如二号机现在转起来没有；start 或 stop 表示明确请求启停，后续必须人工确认。report 表示查询报告，why 表示询问策略依据。询问是否需要加机用 need；已执行或报告故障用 feedback；闲聊、否定、复合指令、引述、确认或不确定用 ignore。设备编号1到4，CH4和四号机都是4，缺设备用null。只查询且要求不要操作时优先 status。转述已经完成的动作是 feedback，包括“师傅说已经停了”；引用未执行的命令才 ignore。'+language.terms+' Small chiller / 細機 = '+equipment.WCC.small.join(',')+'; large chillers / 大機 = '+equipment.WCC.large.join(',')},
         {role:'user',content:text}
       ]
     })

@@ -1,9 +1,11 @@
+import {decisionQuestion} from './hotel-icon/decision.js';
+import {proposalReply} from './operating-language.js';
 import {requestIds,stripRequestIds} from './request-id.js';
 import {fieldInput,reportAlias} from './field-language.js';
 import {hasPlanRef,isHotelInput} from './hotel-icon/strategy.js';
 import {photoSetpoint} from './hotel-icon/photo.js';
 import {readInflux,readSite} from './influx.js';
-import {addressedText,normalizeCommand,shortEdit,switchRequest,unitNumber} from './mention.js';
+import {addressedText,normalizeCommand,shortEdit,switchRequest,unitNumber,smallAlias,largeAlias} from './mention.js';
 import {modeRequest} from './plant.js';
 
 // Keep identifiers intact when a single reply both pauses and questions a proposal.
@@ -35,7 +37,7 @@ export async function handleGroupVote(vote,messageId,{plant,actorFor,roleFor}){
   if(actor) return plant.vote(messageId,choice,actor,roleFor(actor));
 }
 
-export async function handleIncoming(m,{plant,group,selfIds=[],isAutomatic,actorFor,roleFor,aiEnabled,clarify,interpret,sendGroup,deliver,sendModePoll,sendRequestPoll}){
+export async function handleIncoming(m,{plant,group,selfIds=[],enqueueReply=false,isAutomatic,actorFor,roleFor,aiEnabled,clarify,interpret,sendGroup,deliver,sendModePoll,sendRequestPoll}){
   if(!plant || !['chat','image'].includes(m.type)) return;
   const remote=m.id?.remote;
   const target=typeof remote==='string'?remote:remote?._serialized ?? remote?.$1;
@@ -58,6 +60,11 @@ export async function handleIncoming(m,{plant,group,selfIds=[],isAutomatic,actor
     const actor=actorFor?await actorFor(sender):sender;
     if(!actor) return;
     const role=roleFor?.(actor)??'approver';
+    // The live adapter commits the decision and the outgoing reply in one transaction.
+    const respond=async fields=>{
+      const reply=plant.handle({id:m.id._serialized,actor,role,enqueueReply,...fields});
+      if(reply) await deliver(reply);
+    };
     if(m.type==='image'){
       if(role==='viewer' || !m.hasQuotedMsg) return;
       const quote=await m.getQuotedMessage();
@@ -71,8 +78,7 @@ export async function handleIncoming(m,{plant,group,selfIds=[],isAutomatic,actor
       if(caption?.value!=null && caption.value!==value){await deliver('图片与文字读数不同，请核对。');return;}
       const names=caption?.type==='feedback'?caption.names:[];
       const report=names.length?names.join('及')+'已調'+value+'度':'照片读数';
-      const reply=plant.handle({id:m.id._serialized,text:report,quoted:reference,actor,role,imageValue:value});
-      if(reply) await deliver(reply);
+      await respond({text:report,quoted:reference,imageValue:value});
       return;
     }
     const q=m.hasQuotedMsg?await m.getQuotedMessage():null;
@@ -80,9 +86,7 @@ export async function handleIncoming(m,{plant,group,selfIds=[],isAutomatic,actor
     const proposalQuote=fromBot && requestIds(q.pollName || q.body || '').length>0;
     const choice=(text ?? body).trim().replace(/[。！!]+$/u,'');
     if(!proposalQuote && !hasPlanRef(q?.body??'') && /^(?:查(?:看|询|詢)?[状狀][态態]|申请启动|申請啟動|启动|啟動|开机|開機|取消)$/u.test(choice)){
-      const reply=plant.handle({id:m.id._serialized,actor,role,text:choice,intentChoice:true,
-        quotedRequest:q?.id?._serialized});
-      if(reply) await deliver(reply);
+      await respond({text:choice,intentChoice:true,quotedRequest:q?.id?._serialized});
       return;
     }
     const vague=text?.match(/^(?:(?:请|請|麻烦|麻煩)?(?:帮我|幫我)?)?(?:处理|處理)(?:一下|下)?\s*([1-4一二三四])\s*[号號][机機][。！!？?]?$/u);
@@ -99,11 +103,12 @@ export async function handleIncoming(m,{plant,group,selfIds=[],isAutomatic,actor
     if(text===null && !/[@＠]/u.test(body) && (proposalQuote || hasPlanRef(planQuote))){
       text=body;
     }
+    if(text===null && plant.hotelEnabled && !/[@＠]/u.test(body) && decisionQuestion(body)) text=body;
     if(text===null && !q && !/[@＠]/u.test(body)){
       const command=normalizeCommand(body);
       const input=fieldInput(command);
-      if(['plan','menu','feedback','audit','need'].includes(input?.type) ||
-         (input?.type==='read' && (input.detail || !input.names[0].startsWith('WCC')))) text=command;
+      if(input?.clarify || ['plan','menu','feedback','audit','need','definition'].includes(input?.type) ||
+         (input?.type==='read' && (input.detail || smallAlias.test(body) || largeAlias.test(body) || !input.names[0].startsWith('WCC')))) text=command;
       const move=switchRequest(command);
       if(move?.from && !move.revise) text=command;
       if(/^(启动|停止) [1-4] 号机$|^(申请|申請|发起申请|發起申請)$/u.test(command)) text=command;
@@ -124,15 +129,19 @@ export async function handleIncoming(m,{plant,group,selfIds=[],isAutomatic,actor
       await sendGroup(reply);
       return;
     }
+    if(plant.hotelEnabled && decisionQuestion(text) && !hasPlanRef(planQuote)){
+      await respond({text});
+      return;
+    }
     if(plant.hotelEnabled && !proposalQuote && isHotelInput(text,planQuote)){
-      const reply=plant.handle({id:m.id._serialized,text,quoted:planQuote,actor,role});
-      if(reply) await deliver(reply);
+      await respond({text,quoted:planQuote});
       return;
     }
     const refs=requestIds(text);
     const response=stripRequestIds(text);
-    if((proposalQuote || refs.length) && /^(?:确认|確認|同意|批准|拒绝|拒絕|取消)[。！!.]*$/u.test(response)){
-      text=[/^(?:[确確]|同意|批准)/u.test(response)?'确认':'拒绝',...refs].join(' ');
+    if(proposalQuote || refs.length){
+      const reply=proposalReply(response);
+      if(reply) text=[reply,...refs].join(' ');
     }
     text=normalizeCommand(pendingFollowup(text));
     const request=modeRequest(text);
@@ -167,7 +176,6 @@ export async function handleIncoming(m,{plant,group,selfIds=[],isAutomatic,actor
       text=['为什么',...ids].join(' ');
     }
     const observation=typeof text==='object'?text:null;
-    const reply=plant.handle({id:m.id._serialized,text:observation?.original ?? text,observation,quoted:q?.fromMe?(q.pollName || q.body || ''):'',actor,role});
-    if(reply) await deliver(reply);
+    await respond({text:observation?.original ?? text,observation,quoted:q?.fromMe?(q.pollName || q.body || ''):''});
   }catch(e){console.error('Failed to process message.',e.message);}
 }

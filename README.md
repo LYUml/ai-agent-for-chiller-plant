@@ -66,6 +66,14 @@ npm run hotel -- replay 历史策略 2026-11-07 11:02
 
 检查点位与审批分开。读数缺失或有分歧时，群聊仍能登记审批结果。设备连接只读。审批票每张只处理一次。
 
+### 粤语、英语与策略解释
+
+`今天为啥不加开小机`、`今日點解冇加開細機` 和 `Why didn't we start the small chiller today?` 都能直接在群里问。可指定香港日期和时间，例如 `2026-12-02 15:52 點解唔開細機？`。助手查询截至该分钟的推荐、现场组合与分档原因，缺测或冲突会标注。控制记录无法证明设备操作的实际原因。
+
+`停低CH1先，等佢停定先至開CH4`、`Stop CH1, wait until it stops, then start CH4` 会生成同一类顺序申请。引用回复 `Change to CH3` 可改单机或换机目标，`等陣先` 或 `hold` 暂缓，`confirm` 和 `cancel` 可作出决定。操作申请和审批选项沿用中文。
+
+设备别名、编号范围、大小机及泵分组见 `kb/equipment.json`，模型术语和提示词见 `kb/language.json`。模型用于补充语言理解。目标设备、操作权限、待确认状态和有效期由程序校验。每个群的 SQLite 保存申请、版本、审批事件、待发回执与现场反馈。英语、粤语和混合用语的端到端例句见 `test/cantonese.test.js`。
+
 ### 历史对话回放
 
 `node eval/replay-chat.mjs "/path/to/_chat.txt"` 会在内存中回放 WhatsApp 导出，统计各类回复，并将带编号的历史策略和本地推荐记录的原组合、目标组合逐项核对。这个检查关闭在线模型与设备访问。缺失的引用和投票上下文由独立测试用例模拟。
@@ -148,7 +156,7 @@ Reply to a proposal with `为什么`, `暂缓`, `拒绝`, or `确认`. To confir
 
 ## Persistence and integration scope
 
-Group mode persists proposal and approval records in a per-group SQLite database under `data/`. The WhatsApp session persists under `.wwebjs_auth/`. Session and database paths resolve from the project location. A sender can answer a pending clarification within five minutes even after a restart. Restart the process after a disconnect. Poll decisions and their outgoing acknowledgements are stored together so an interrupted acknowledgement can be retried. A crash after delivery but before acknowledgement bookkeeping can repeat a receipt. Command execution is deduplicated by operation. Offline chat messages are not replayed.
+Group mode persists proposal and approval records in a per-group SQLite database under `data/`. The WhatsApp session persists under `.wwebjs_auth/`. Session and database paths resolve from the project location. A sender can answer a pending clarification within five minutes even after a restart. Restart the process after a disconnect. Poll decisions and their outgoing acknowledgements are stored together so an interrupted acknowledgement can be retried. A crash after delivery but before acknowledgement bookkeeping can repeat a receipt. Command execution is deduplicated by operation. The bot checks its WhatsApp connection every 30 seconds. It can recover unquoted chiller-decision questions from the latest 30 messages within ten minutes, starting at first activation. Equipment requests and votes are excluded from this recovery scan.
 
 The simulator updates its own telemetry when it accepts a command. Live equipment control is a future integration point.
 

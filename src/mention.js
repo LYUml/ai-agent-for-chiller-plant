@@ -1,3 +1,8 @@
+import equipment from '../kb/equipment.json' with {type:'json'};
+export {equipment};
+export const smallAlias=new RegExp(equipment.WCC.smallAlias,'iu');
+export const largeAlias=new RegExp(equipment.WCC.largeAlias,'iu');
+
 // WhatsApp supplies actual mentions separately from the visible message text.
 export function addressedText(body, mentionedIds, selfIds) {
   const mentions = mentionedIds.map(id => typeof id === 'string' ? id : id?._serialized);
@@ -17,10 +22,16 @@ export function unitNumber(label){
 
 // Match a complete single-device request so negations and reports of completed
 // work cannot become proposals merely by containing an action word.
-const polite=/^(?:(?:发起申请|發起申請|申请|申請|请|請|麻烦|麻煩|唔該|帮我|幫我|帮忙|幫忙|再)[,，\s]*)+/u;
+const polite=/^(?:(?:发起申请|發起申請|申请|申請|请|請|麻烦|麻煩|唔[該该][曬晒]?|帮我|幫我|帮忙|幫忙|[幫帮]手|代我|替我|而家|依家|(?:please|pls|plz|kindly)\b|再)[,，\s]*)+/iu;
 export function requestPhrase(text){
-  return text.normalize('NFKC').replace(/[🙏\uFE0F]/gu,'').trim().replace(polite,'')
-    .replace(/(?:[,，\s]*(?:吧|啦|唔[該该][曬晒]?|谢谢|謝謝|多謝|多谢|thxs))?[。！!.]*$/u,'').trim();
+  let phrase=text.normalize('NFKC').replace(/[🙏\uFE0F]/gu,'').trim();
+  // A polite request can end in a question mark. A status question must keep it.
+  const request=/^(?:(?:可唔可以|可以|可否)(?:[幫帮](?:手|我|忙)|代我)|(?:can|could|would) you(?: mind)?\s+)/iu;
+  phrase=phrase.replace(polite,'');
+  if(request.test(phrase)) phrase=phrase.replace(request,'').replace(/[呀啊嗎吗?？]+$/u,'');
+  return phrase.replace(polite,'')
+    .replace(/(?:[,，\s]*(?:吧|啦|呀|吖|唔[該该][曬晒]?|谢谢|謝謝|多謝|多谢|thx|thxs|thanks|thank you|please|pls))[。！!.]*$/iu,'')
+    .replace(/[。！!.]+$/u,'').trim();
 }
 const command=/^(加开|加開|开启|開啟|启动|啟動|开|開|停止|关闭|關閉|关|關|停|改成|改为|改為|修改为|修改為|换成|換成|改|换|換)\s*(?:一下|下|多一?部)?\s*(?:([一二三四1-4])\s*[号號]\s*[机機]|(?:WCC|CH)[-\s]*([1-4]))$/iu;
 const deviceFirst=/^([一二三四1-4]\s*[号號]\s*[机機]|(?:WCC|CH)[-\s]*[1-4])\s*(加开|加開|启动|啟動|开|開|停止|关|關|停)(?:一下|下)?$/iu;
@@ -34,13 +45,6 @@ export function normalizeCommand(text){
   return verb+' '+unitNumber(match[2]??match[3])+' 号机';
 }
 
-export const equipment={
-  WCC:{name:'机组',aliases:'WCC|CHILLER|CH|冷(?:[冻凍])?[机機]|[机機](?:[组組])?',max:4},
-  CT:{name:'冷却塔',aliases:'CT|冷[却卻]塔|散[热熱]塔|水塔|塔',max:4},
-  CWP:{name:'冷却水泵',aliases:'CWP|冷[却卻]水泵',max:6,groupEnd:4},
-  PCHWP:{name:'一次冷冻水泵',aliases:'PCHWP|一次冷[冻凍]水泵',max:6,groupEnd:4},
-  SCHWP:{name:'二次冷冻水泵',aliases:'SCHWP|二次冷[冻凍]水泵',max:6,groupEnd:3}
-};
 const devices=Object.entries(equipment).map(([kind,{aliases,max}])=>{
   const name='(?:'+aliases+')';
   return {kind,max,
@@ -60,7 +64,7 @@ export function canonicalDevices(text){
   return result;
 }
 
-export const transfer=/(?:切[换換]?|[转轉][换換]?|[换換])(?:去|到|至|成|为|為|行)?|→|->|=>|\bto\b/iu;
+export const transfer=/(?:切[换換]?|[转轉][换換]?|[换換])(?:返|番|去|到|至|成|为|為|行)?|→|->|=>|\b(?:to|over to)\b/iu;
 const edit=/^(?:修改[为為]|改[成为為]?|[换換转轉](?:到|至|成)?)/u;
 
 // A bare number inherits its equipment family only from an identified proposal.
@@ -82,10 +86,12 @@ export function switchLabel({kind,origin,target}){
 }
 
 export function switchRequest(text,editingSwitch=false){
-  const phrase=canonicalDevices(requestPhrase(text))
+  let phrase=canonicalDevices(requestPhrase(text))
+    .replace(/^(?:(?:switch|swap|transfer|change)(?:\s*over)?\s+(?:from\s+)?|from\s+)(?=\w+\d+\s+(?:over\s+)?to\s)/iu,'')
     .replace(/^(?:(?:Hi\s*)?[溫温]度[熱热]\s*|現在可以\s*|现在可以\s*)?由/u,'')
     .replace(/^(WCC[1-4])可([轉转]行)/u,'$1$2')
     .replace(/^(?:你好[!！✋\s]*)?因((?:SCHWP|PCHWP|CWP)[1-6])\s*漏水[請请]([轉转]行)([1-6])[號号]泵$/u,'$1$2$3');
+  if(!largeAlias.test(phrase)) phrase=phrase.replace(smallAlias,equipment.WCC.small[0]);
   const matches=devices.filter(d=>d.marker.test(phrase));
   if(!matches.length) return null;
   if(matches.length>1) return {error:'转出和转入设备类型不同，请核对设备缩写。'};
@@ -108,8 +114,9 @@ export function switchRequest(text,editingSwitch=false){
   if(first && first<=max){
     if(revise && parts.length===1) return {revise,kind,to:first};
     if(parts.length===2){
-      const target=parts[1].trim();
-      const short=target.match(/^([1-6一二三四五六])(?:[号號])?$/u);
+      const target=parts[1].trim().replace(/(?:行|[运運]行)$/u,'').trim();
+      const numbered=kind.endsWith('P')?target.replace(/([号號])\s*泵$/u,'$1'):target;
+      const short=numbered.match(/^0?([1-6一二三四五六])\s*(?:[号號])?$/u);
       const to=short?unitNumber(short[1]):parse(target);
       if(to && to<=max) return {revise,kind,from:first,to};
     }

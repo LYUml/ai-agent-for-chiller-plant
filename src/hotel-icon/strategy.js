@@ -1,3 +1,5 @@
+import {decisionQuestion,explainDecision,policyReason} from './decision.js';
+import {proposalReply} from '../operating-language.js';
 import {fieldInput,reportAlias} from '../field-language.js';
 import {canonicalDevices} from '../mention.js';
 import {refreshHistory,describe,transition,hkt,hour,fresh,number} from './history.js';
@@ -12,7 +14,7 @@ const unitDone=/^(?:已(?:经|經)?(?:手动|手動)?)(启动|啟動|开|開|停
 export const hasPlanRef=text=>new RegExp(reference.source,'i').test(text);
 export function isHotelInput(text,quoted=''){
   const body=reportAlias(text.replace(reference,'').trim().replace(/[？?。！!]+$/u,''));
-  return query.test(body) || hasPlanRef(text) || hasPlanRef(quoted);
+  return Boolean(decisionQuestion(text)) || query.test(body) || hasPlanRef(text) || hasPlanRef(quoted);
 }
 const unpack=r=>r?{...JSON.parse(r.payload),id:r.id}:null;
 const title=r=>'策略 '+r.id+' · '+hkt(r.ts)+' HKT';
@@ -24,7 +26,8 @@ export function openHotelStrategies(db,{runtime,notify=false,now=()=>Math.floor(
     CREATE TABLE IF NOT EXISTS icon_cursor(path TEXT PRIMARY KEY,inode INTEGER,offset INTEGER);
     CREATE TABLE IF NOT EXISTS icon_evidence(message TEXT PRIMARY KEY,plan TEXT,actor TEXT,item TEXT,value TEXT,source TEXT,ts INTEGER);
     CREATE TABLE IF NOT EXISTS icon_decisions(plan TEXT PRIMARY KEY,status TEXT,actor TEXT,ts INTEGER);`);
-  const latest=()=>unpack(db.prepare('SELECT * FROM icon_records ORDER BY ts DESC,rowid DESC LIMIT 1').get());
+  const latest=()=>unpack(db.prepare(`SELECT * FROM icon_records WHERE ts<=?
+    AND json_extract(payload,'$.decision_kind') IS NOT 'hold' ORDER BY ts DESC,rowid DESC LIMIT 1`).get(now()));
   const evidence=(plan)=>db.prepare('SELECT * FROM icon_evidence WHERE plan=? ORDER BY rowid').all(plan);
   function progress(row){
     const changes=transition(row);
@@ -48,7 +51,7 @@ export function openHotelStrategies(db,{runtime,notify=false,now=()=>Math.floor(
   }
   function refresh(){
     refreshHistory(db,runtime,row=>{
-      if(!notify || !fresh(row.ts,now()) || latest()?.id!==row.id) return;
+      if(row.decision_kind==='hold' || !notify || !fresh(row.ts,now()) || latest()?.id!==row.id) return;
       const change=transition(row);
       const last=db.prepare(`SELECT e.value,r.ts FROM icon_evidence e JOIN icon_records r ON r.id=e.plan
         WHERE e.item='水温' AND r.ts<=? ORDER BY e.rowid DESC LIMIT 1`).get(row.ts);
@@ -61,13 +64,17 @@ export function openHotelStrategies(db,{runtime,notify=false,now=()=>Math.floor(
       db.prepare('INSERT OR IGNORE INTO outbox VALUES(?,?)').run('hotel:'+row.id,title(row)+'\n'+describe(row));
     });
     db.prepare(`DELETE FROM outbox WHERE id LIKE 'hotel:%' AND substr(id,7) NOT IN
-      (SELECT id FROM icon_records WHERE ts>? AND ts<=? ORDER BY ts DESC,rowid DESC LIMIT 1)`).run(now()-hour,now());
+      (SELECT id FROM icon_records WHERE ts>? AND ts<=? AND json_extract(payload,'$.decision_kind') IS NOT 'hold' ORDER BY ts DESC,rowid DESC LIMIT 1)`).run(now()-hour,now());
   }
   function handle({text,quoted='',role,actor,id,imageValue}){
+    const inquiry=decisionQuestion(text);
+    if(inquiry && !hasPlanRef(quoted) && !hasPlanRef(text)) return inquiry.error??explainDecision(db,inquiry,now());
     if(!isHotelInput(text,quoted)) return null;
     const ids=[...new Set((text+' '+quoted).match(reference)??[])];
     if(ids.length>1) return '请引用唯一一条 Hotel ICON 策略。';
-    const body=reportAlias(text.replace(reference,'').trim().replace(/[？?。！!]+$/u,''));
+    const message=text.replace(reference,'').trim();
+    const response=ids.length?proposalReply(message):null;
+    const body=response??reportAlias(message.replace(/[？?。！!]+$/u,''));
     const operational=ids.length && body==='策略依据'?null:operationalReport(runtime,body);
     if(operational) return operational;
     const when=body.match(historical);
@@ -86,9 +93,9 @@ export function openHotelStrategies(db,{runtime,notify=false,now=()=>Math.floor(
     if(body==='回路水温') return heading+'\n'+[['客房','guest'],['酒店','hotel'],['学校','school']].map(([label,k])=>
       label+'供／回水 '+number(row[k+'_supply_c'],'°C')+'／'+number(row[k+'_return_c'],'°C')).join('\n');
     if(['策略进度','换好了吗','換好了嗎'].includes(body)) return progress(row);
-    if(query.test(body) || ['', '为什么','為什麼','点解','點解'].includes(body))
+    if(inquiry || query.test(body) || ['', '为什么','為什麼','点解','點解'].includes(body))
       return heading+'\n'+describe(row)+
-        (row.staging_reason?'\n分档依据 '+row.staging_reason+'，预测两小时峰值 '+number(row.forecast_2h_peak_kw,' kW')+'。':
+        (row.staging_reason?'\n分档依据 '+policyReason(row)+'，预测两小时峰值 '+number(row.forecast_2h_peak_kw,' kW')+'。':
           /为什么|點解|点解|策略依据/.test(body)?'\n此条历史未保存分档原因。':'')+(old?'\n这条记录用于回放，当前运行需求待新数据核实。':'');
     if(/[？?]/u.test(text)) return '疑问句未记为执行反馈。请明确说明已执行的动作和值。';
     if(!ids.length || !actor || role==='viewer') return '请由有操作权限的群成员引用对应策略。';

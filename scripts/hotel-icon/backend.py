@@ -56,14 +56,21 @@ def calculate(runtime, options, assets):
         if sample.tzinfo is None or abs(row["ts"] - sample.timestamp()) >= 1:
             raise ValueError("Sample timestamp disagrees with data_time_utc")
         policy = record.get("chiller_staging_policy") or {}
+        notes = (record.get("command") or {}).get("notes") or []
+        row["decision_kind"] = ("hold" if any(n.startswith("Hourly: hold") for n in notes)
+                                else "hourly" if any(n.startswith("Hourly: decision") for n in notes)
+                                else "unknown")
+        row["command_notes"] = notes
+        row["chiller_fault"] = record.get("chiller_fault")
+        row["chiller_available"] = record.get("chiller_available")
         row["staging_reason"] = policy.get("reason")
         row["forecast_2h_peak_kw"] = policy.get("forecast_2h_peak_kw")
         row["field_chws_sp_source"] = record.get("field_chws_sp_source")
         save(runtime/"last_command.json", record)
         with (runtime/"recommendation_history.jsonl").open("a") as dest:
             dest.write(json.dumps(row, ensure_ascii=False, allow_nan=False)+"\n")
-        accuracy(runtime, record)
         print("Recommendation saved:", record["data_time_utc"])
+        return record
 
 
 def accuracy(runtime, record):
@@ -150,7 +157,15 @@ def main():
         if not all(options.values()):
             parser.error("Missing InfluxDB connection configuration")
         if args.task == "recommend":
-            calculate(runtime, options, args.assets)
+            record = calculate(runtime, options, args.assets)
+            # Commit the decision cycle before running the optional accuracy report.
+            save(stamp, slot)
+            try:
+                accuracy(runtime, record)
+            except Exception as error:
+                save(runtime/"forecast_accuracy.json", {"available": False, "reason": "accuracy calculation failed"})
+                print("Forecast evaluation failed:", type(error).__name__, file=sys.stderr)
+            return
         elif args.task == "towers":
             towers(runtime, options)
         else:

@@ -1,6 +1,6 @@
 import {startHotelAnalytics} from './hotel-icon/scheduler.js';
 import {join} from 'node:path';
-import {groupMessages} from './group-messages.js';
+import {groupMessages,recoverQuestions} from './group-messages.js';
 import {resolvePlantReply} from './influx.js';
 import {loadAccess} from './access.js';
 import {authDirectory, dataDirectory, groupDatabasePath} from './storage.js';
@@ -94,21 +94,42 @@ client.on('ready',async()=>{
     });
   },group);
   void reconcilePolls();
+  client.on('message_ack',(msg,ack)=>plant.updateReceipt(msg.id._serialized,ack));
+  void checkConnection();
   const localAnalytics=!process.env.HOTEL_ICON_RUNTIME && existsSync(join(dataDirectory,'hotel-icon-assets','required_point.xlsx')) &&
     existsSync(new URL('../.influx.env',import.meta.url)) && (process.env.HOTEL_ICON_PYTHON || existsSync(new URL('../.venv/bin/python',import.meta.url)));
   if((process.env.HOTEL_ICON_ANALYTICS??(localAnalytics?'1':'0'))==='1') stopAnalytics=startHotelAnalytics();
 });
+// WhatsApp can sync a phone message without a new-message event after a network gap.
+async function checkConnection(){
+  try{
+    const state=await client.getState();
+    const since=plant.linkState(state??'UNKNOWN');
+    if(state==='CONNECTED'){
+      const chat=await client.getChatById(group);
+      const recent=await chat.fetchMessages({limit:30});
+      for(const msg of recent){
+        if(msg.fromMe && msg.timestamp>=since && plant.isOutgoing(msg.id._serialized))
+          plant.updateReceipt(msg.id._serialized,msg.ack);
+      }
+      await recoverQuestions(plant,recent,since,onChat);
+    }
+  }catch(error){console.error('Group connection check failed.',error.message);}
+  if(!stopping) setTimeout(checkConnection,30000);
+}
 function sendStrategy(content){
   return sendGroup(typeof content==='string' && !content.startsWith('[编号]')?'*冷站策略建议*\n'+content:content);
 }
-function onChat(m){
+async function onChat(m){
   const reply=(content,options)=>sendGroup(content,{...options,quotedMessageId:m.id._serialized,ignoreQuoteErrors:Boolean(m.fromMe)});
-  return handleIncoming(m,{
-    plant,group,selfIds,actorFor:identify,roleFor:access.roleFor,aiEnabled:Boolean(process.env.DEEPSEEK_API_KEY),
+  await handleIncoming(m,{
+    plant,group,selfIds,enqueueReply:true,actorFor:identify,roleFor:access.roleFor,aiEnabled:Boolean(process.env.DEEPSEEK_API_KEY),
     clarify,isAutomatic,interpret,sendGroup:reply,
     sendRequestPoll:options=>reply(new wa.Poll('要处理什么？请发起人在 5 分钟内选择。',options,{allowMultipleAnswers:false})),
     deliver:body=>deliver(body,reply,m.id._serialized),sendModePoll:()=>sendModePoll(reply)
   });
+  // Do not wait on the send that produced an echo.
+  void drainReplies();
 }
 async function sendModePoll(send=sendGroup){
       const {mode,revision}=plant.setting();
@@ -142,7 +163,13 @@ async function reconcilePolls(){
       }
     }
   }catch(e){console.error('Failed to read pending polls.',String(e));}
-  await flushReplies(plant,(body,id)=>{
+  await drainReplies();
+  setTimeout(reconcilePolls,5000);
+}
+let activeDelivery;
+function drainReplies(){
+  if(activeDelivery) return activeDelivery;
+  activeDelivery=flushReplies(plant,(body,id)=>{
     if(id.startsWith('intervene:') || id.startsWith('menu:')){
       const quote=id.slice(id.indexOf(':')+1);
       return deliver(body,(content,options)=>sendGroup(content,{...options,quotedMessageId:quote}),quote);
@@ -150,11 +177,12 @@ async function reconcilePolls(){
     if(id.startsWith('resume:') || id.startsWith('start-check:')) return deliver(body);
     if(id.startsWith('strategy:')) return deliver(body,sendStrategy);
     const quote=id.match(/^(?:poll|mode|expired-mode|delivery:[^:]+):(.+)$/)?.[1];
-    const send=content=>sendGroup(content,quote?{quotedMessageId:quote}:undefined);
+    const send=content=>sendGroup(content,quote?{quotedMessageId:quote,ignoreQuoteErrors:true}:undefined);
     if(id.startsWith('delivery:')) return deliver(body,send,quote);
     return send(body);
-  });
-  setTimeout(reconcilePolls,5000);
+  }).catch(e=>console.error('Outbox processing failed.',e.message))
+    .finally(()=>{activeDelivery=null;});
+  return activeDelivery;
 }
 let stopping=false;
 async function shutdown(code){

@@ -1,3 +1,4 @@
+import equipment from '../../kb/equipment.json' with {type:'json'};
 import {createHash} from 'node:crypto';
 import {openSync,closeSync,readSync,fstatSync} from 'node:fs';
 import {join} from 'node:path';
@@ -5,7 +6,7 @@ import {join} from 'node:path';
 export const hour=3600;
 export const hkt=ts=>new Date((ts+8*hour)*1000).toISOString().slice(0,19).replace('T',' ');
 export const fresh=(ts,now)=>ts<=now && now-ts<hour;
-const units=['WCC1','WCC2','WCC3','WCC4'];
+const units=[...equipment.WCC.large,...equipment.WCC.small];
 export const number=(value,suffix='')=>Number.isFinite(value)?Number(value.toFixed(2))+suffix:'缺测';
 
 function normalize(value){
@@ -17,7 +18,7 @@ export function transition(row){
   if(!actual?.length || !target?.length) return {label:'组合缺失，需核实',start:[],stop:[]};
   const start=target.filter(u=>!actual.includes(u)),stop=actual.filter(u=>!target.includes(u));
   // At Hotel ICON WCC1–3 are large and WCC4 is small. Compare the two tiers explicitly.
-  const large=list=>list.filter(u=>u!=='WCC4').length;
+  const large=list=>list.filter(u=>equipment.WCC.large.includes(u)).length;
   const delta=large(target)-large(actual) || target.length-actual.length;
   const label=delta>0?'增加容量':delta<0?'减少容量':start.length?'同容量轮换':'维持组合';
   return {label,start,stop};
@@ -37,6 +38,8 @@ export function refreshHistory(db,runtime,onNew){
   try{fd=openSync(path,'r');} catch(e){if(e.code==='ENOENT') return; throw e;}
   try{
     const stat=fstatSync(fd);
+    const cursor=db.prepare('SELECT inode,offset FROM icon_cursor WHERE path=?').get(path);
+    if(cursor?.inode===stat.ino && cursor.offset===stat.size) return;
     db.exec('BEGIN IMMEDIATE');
     try{
       const previous=db.prepare('SELECT * FROM icon_cursor WHERE path=?').get(path);

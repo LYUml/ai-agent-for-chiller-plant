@@ -1,0 +1,40 @@
+{
+  "WCC": {
+    "name": "机组",
+    "aliases": "WCC|CHILLER|CH|冷(?:[冻凍])?[机機]|[机機](?:[组組])?",
+    "max": 4,
+    "small": [
+      "WCC4"
+    ],
+    "large": [
+      "WCC1",
+      "WCC2",
+      "WCC3"
+    ],
+    "smallAlias": "[小細细](?:冷)?[機机]|small (?:unit|chiller)",
+    "largeAlias": "大(?:冷)?[機机]|(?:large|big) (?:unit|chiller)"
+  },
+  "CT": {
+    "name": "冷却塔",
+    "aliases": "CT|COOLING TOWER|冷[却卻]塔|散[热熱]塔|水塔|塔",
+    "max": 4
+  },
+  "CWP": {
+    "name": "冷却水泵",
+    "aliases": "CWP|CONDENSER WATER PUMP|冷[却卻]水泵",
+    "max": 6,
+    "groupEnd": 4
+  },
+  "PCHWP": {
+    "name": "一次冷冻水泵",
+    "aliases": "PCHWP|PRIMARY CHILLED WATER PUMP|一次冷[冻凍]水泵",
+    "max": 6,
+    "groupEnd": 4
+  },
+  "SCHWP": {
+    "name": "二次冷冻水泵",
+    "aliases": "SCHWP|SECONDARY CHILLED WATER PUMP|二次冷[冻凍]水泵",
+    "max": 6,
+    "groupEnd": 3
+  }
+}
