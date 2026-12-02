@@ -38,7 +38,7 @@ export function adviceFor(row,topic){
     return {signature:actual+'>'+target,needed:valid&&tasks.length>0,
       advice:'现场 '+actual+' → 建议 '+target+'（'+change.label+'）'+(tasks.length?' · '+tasks.join('，'):''),
       basis:policyReason(row)+' · 负荷 '+number(row.load_kw,' kW')+' · '+time,
-      feedback:tasks.length?'请现场核对，逐台回复已开或已停，也可回复「转机完成」。':'无需转机。'};
+      feedback:!valid?'组合缺测，请先核对机组。':tasks.length?'请现场核对，逐台回复已开或已停，也可回复「转机完成」。':'无需转机。'};
   }
   const value=row.recommended_chws_sp_c,field=row.field_chws_sp_c;
   const estimated=/fallback|infer|unavailable/i.test(row.field_chws_sp_source??'');
