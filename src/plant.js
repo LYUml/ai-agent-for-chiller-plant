@@ -1,5 +1,5 @@
 import {nextRequestId,requestIds,stripRequestIds,draftId,formatDraft} from './request-id.js';
-import {normalizeCommand,switchRequest,switchAction,switchLabel,REQUEST_OPTIONS} from './mention.js';
+import {normalizeCommand,shortEdit,switchRequest,switchAction,switchLabel,REQUEST_OPTIONS} from './mention.js';
 import { DatabaseSync } from 'node:sqlite';
 import {openHotelStrategies} from './hotel-icon/strategy.js';
 import { randomUUID } from 'node:crypto';
@@ -138,7 +138,14 @@ export function createPlant(path = ':memory:', secondApproval = new Set(), {live
     }
     const ids=[...new Set(requestIds(t+' '+quoted))];
     const op=ids.length===1 && get('SELECT * FROM ops WHERE id=?',ids[0]);
-    const body=normalizeCommand(stripRequestIds(t));
+    const previousMove=op?.unit===null?switchFor(op.id):null;
+    let body=normalizeCommand(stripRequestIds(t));
+    const revisedUnit=shortEdit(body);
+    if(revisedUnit){
+      if(!op) return '请引用对应操作消息或附上唯一操作编号。';
+      if(!previousMove && revisedUnit>4) return '冷机编号范围是 1–4，请核对机号。';
+      body=previousMove?'改成 '+previousMove.kind+revisedUnit:'改成 '+revisedUnit+' 号机';
+    }
     const move=switchRequest(body,op?.unit===null);
     if(move?.error) return move.error;
     if(move && !move.revise && !ids.length){
@@ -181,7 +188,6 @@ export function createPlant(path = ':memory:', secondApproval = new Set(), {live
     }
     if(/^(暂缓|先别)/.test(body)) {status('暂缓');return '已暂缓 '+op.id+(/为什么/.test(body)?'。记录依据：'+op.reason:'');}
     if(body==='拒绝') {status('已拒绝');return '已拒绝 '+op.id;}
-    const previousMove=op.unit===null?switchFor(op.id):null;
     if(move || /^(修改为|改成)\s*[1-4]\s*号机$/.test(body)){
       if(move?.kind!==previousMove?.kind) return '设备类型不一致，请核对原申请。';
       if(move){

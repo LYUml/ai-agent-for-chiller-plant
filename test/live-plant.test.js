@@ -226,3 +226,29 @@ test('截图中的 wcc2转wcc1 有无提及均出票，切换和单机启动分�
     assert.equal(typeof replies[0].content,'string');
   }
 });
+
+test('群内口语、倒装和引用简写均可出票；改单保留原设备类型',async()=>{
+  const {plant,ctx,sent}=await switchGroup();
+  let seq=0;
+  async function ask(body,q){
+    const before=sent.length;
+    await handleIncoming({type:'chat',from:'g',author:'member',id:{_serialized:String(seq++)},
+      body,hasQuotedMsg:Boolean(q),getQuotedMessage:async()=>q},ctx);
+    assert.equal(sent.length,before+2);
+    return sent.at(-1);
+  }
+  for(const text of ['3号机开一下','开多部三号机']){
+    const poll=await ask(text);
+    assert.match(poll.pollName,/启动 3 号机/);
+    assert.match((await ask('改2号',poll)).pollName,/启动 2 号机/);
+  }
+  const tower=await ask('1号塔换2号塔');
+  assert.match((await ask('转CT3',tower)).pollName,/CT1 → CT3/);
+  assert.match(plant.vote(tower.id._serialized,'确认','member'),/已替换/);
+  for(const kind of ['WCC','CT','CWP','PCHWP','SCHWP']){
+    const poll=await ask(kind+'2换到'+kind+'1吧');
+    const revision=await ask('改3号',poll);
+    assert.ok(revision.pollName.includes(kind+'2 → '+kind+'3'));
+    assert.match(plant.vote(poll.id._serialized,'确认','member'),/已替换/);
+  }
+});

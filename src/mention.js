@@ -18,10 +18,15 @@ export function unitNumber(label){
 // Match a complete single-device request so negations and reports of completed
 // work cannot become proposals merely by containing an action word.
 const polite=/^(?:(?:发起申请|發起申請|申请|申請|请|請|麻烦|麻煩|唔該|帮我|幫我|帮忙|幫忙|再)[,，\s]*)+/u;
-const command=/^(加开|加開|开启|開啟|启动|啟動|开|開|停止|关闭|關閉|关|關|停|改成|改为|改為|修改为|修改為|换成|換成)\s*(?:一下|下)?\s*(?:([一二三四1-4])\s*[号號]\s*[机機]|(?:WCC|CH)[-\s]*([1-4]))\s*(?:吧|啦|唔該|谢谢|謝謝)?[。！!.]*$/iu;
+function requestPhrase(text){
+  return text.normalize('NFKC').trim().replace(polite,'')
+    .replace(/(?:[,，\s]*(?:吧|啦|唔該|谢谢|謝謝))?[。！!.]*$/u,'').trim();
+}
+const command=/^(加开|加開|开启|開啟|启动|啟動|开|開|停止|关闭|關閉|关|關|停|改成|改为|改為|修改为|修改為|换成|換成|改|换|換)\s*(?:一下|下|多一?部)?\s*(?:([一二三四1-4])\s*[号號]\s*[机機]|(?:WCC|CH)[-\s]*([1-4]))$/iu;
+const deviceFirst=/^([一二三四1-4]\s*[号號]\s*[机機]|(?:WCC|CH)[-\s]*[1-4])\s*(加开|加開|启动|啟動|开|開|停止|关|關|停)(?:一下|下)?$/iu;
 
 export function normalizeCommand(text){
-  const phrase=text.normalize('NFKC').trim().replace(polite,'');
+  const phrase=requestPhrase(text).replace(deviceFirst,'$2 $1');
   const match=command.exec(phrase);
   if(!match) return text;
   const action=match[1];
@@ -31,7 +36,7 @@ export function normalizeCommand(text){
 
 const equipment={
   WCC:{name:'机组',aliases:'WCC|CH|冷[机機]|[机機](?:[组組])?',max:4},
-  CT:{name:'冷却塔',aliases:'CT|冷[却卻]塔|散[热熱]塔|水塔',max:4},
+  CT:{name:'冷却塔',aliases:'CT|冷[却卻]塔|散[热熱]塔|水塔|塔',max:4},
   CWP:{name:'冷却水泵',aliases:'CWP|冷[却卻]水泵',max:6,groupEnd:4},
   PCHWP:{name:'一次冷冻水泵',aliases:'PCHWP|一次冷[冻凍]水泵',max:6,groupEnd:4},
   SCHWP:{name:'二次冷冻水泵',aliases:'SCHWP|二次冷[冻凍]水泵',max:6,groupEnd:3}
@@ -44,7 +49,15 @@ const devices=Object.entries(equipment).map(([kind,{aliases,max}])=>{
   };
 });
 const transfer=/(?:切[换換]?|[转轉][换換]?|[换換])(?:去|到|至|成|为|為)?|→|->|=>|\bto\b/iu;
-const edit=/^(?:修改[为為]|改[成为為]?|[换換]成)/u;
+const edit=/^(?:修改[为為]|改[成为為]?|[换換转轉](?:到|至|成)?)/u;
+
+// A bare number inherits its equipment family only from an identified proposal.
+export function shortEdit(text){
+  const phrase=requestPhrase(text);
+  if(!edit.test(phrase)) return null;
+  const number=phrase.replace(edit,'').trim().match(/^([1-6一二三四五六])\s*[号號]$/u);
+  return number?unitNumber(number[1]):null;
+}
 
 export function switchAction(kind){
   return '切换'+equipment[kind].name;
@@ -57,7 +70,7 @@ export function switchLabel({kind,origin,target}){
 }
 
 export function switchRequest(text,editingSwitch=false){
-  const phrase=text.normalize('NFKC').trim().replace(polite,'').replace(/[。！!.]+$/u,'');
+  const phrase=requestPhrase(text);
   const matches=devices.filter(d=>d.marker.test(phrase));
   if(!matches.length) return null;
   if(matches.length>1) return {error:'转出和转入设备类型不同，请核对设备缩写。'};
@@ -80,7 +93,8 @@ export function switchRequest(text,editingSwitch=false){
     if(revise && parts.length===1) return {revise,kind,to:first};
     if(parts.length===2){
       const target=parts[1].trim();
-      const to=/^[1-6一二三四五六]$/u.test(target)?unitNumber(target):parse(target);
+      const short=target.match(/^([1-6一二三四五六])(?:[号號])?$/u);
+      const to=short?unitNumber(short[1]):parse(target);
       if(to && to<=max) return {revise,kind,from:first,to};
     }
   }
