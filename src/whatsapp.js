@@ -1,4 +1,6 @@
-import {resolvePlantReply} from './influx.js';
+import {startHotelAnalytics} from './hotel-icon/scheduler.js';
+import {join} from 'node:path';
+import {resolvePlantReply,readStartPoints} from './influx.js';
 import {loadAccess} from './access.js';
 import {createGroupMessages} from './group-messages.js';
 import {authDirectory, dataDirectory, groupDatabasePath} from './storage.js';
@@ -15,6 +17,7 @@ import { createPlant, MODES } from './plant.js';
 let group=process.env.TEST_GROUP_ID;
 const groupName=process.env.TEST_GROUP_NAME;
 const access=loadAccess(process.env);
+const identify=id=>access.identify(id,account=>client.getContactLidAndPhone(account));
 if(group && !group.endsWith('@g.us')) throw Error('TEST_GROUP_ID 必须是群 ID');
 const chrome='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const client=new wa.Client({webVersionCache:{type:'none'},authStrategy:new wa.LocalAuth({dataPath:authDirectory}),puppeteer:{
@@ -22,6 +25,7 @@ const client=new wa.Client({webVersionCache:{type:'none'},authStrategy:new wa.Lo
 }});
 mkdirSync(dataDirectory,{recursive:true});
 let plant;
+let stopAnalytics;
 let clarify;
 let selfIds=[];
 let retried=false;
@@ -67,7 +71,10 @@ client.on('ready',async()=>{
     }catch{console.warn('仅使用当前账号标识匹配提及');}
   }
   if(!solo) await access.resolveAccounts(id=>client.getContactLidAndPhone(id));
-  plant=createPlant(groupDatabasePath(group),access.secondApproval,{live:true});
+  plant=createPlant(groupDatabasePath(group),access.secondApproval,{live:true,hotelIcon:{
+    runtime:process.env.HOTEL_ICON_RUNTIME || join(dataDirectory,'hotel-icon'),
+    notify:process.env.HOTEL_ICON_NOTIFY==='1'
+  }});
   clarify=createClarifier(process.env.DEEPSEEK_API_KEY?interpret:null,(sender,request,quotedMessageId)=>sendGroup(
     new wa.Poll('需要助手处理「'+request+'」吗？仅原发言人可决定，5 分钟有效。',
       ['需要助手处理','不用'],{allowMultipleAnswers:false}),{quotedMessageId}),plant.clarifications);
@@ -75,7 +82,7 @@ client.on('ready',async()=>{
   await client.pupPage.exposeFunction('onConfiguredGroupText',data=>onChat(new wa.Message(client,data)));
   await client.pupPage.evaluate((target,fromSelf)=>{
     const forward=msg=>{
-      if(msg.isNewMsg && msg.type==='chat' && Boolean(msg.id.fromMe)===fromSelf && msg.id.remote.toString()===target)
+      if(msg.isNewMsg && ['chat','image'].includes(msg.type) && Boolean(msg.id.fromMe)===fromSelf && msg.id.remote.toString()===target)
         void window.onConfiguredGroupText(window.WWebJS.getMessageModel(msg));
     };
     const {Msg}=window.require('WAWebCollections');
@@ -85,6 +92,9 @@ client.on('ready',async()=>{
     });
   },group,solo);
   void reconcilePolls();
+  const localAnalytics=!process.env.HOTEL_ICON_RUNTIME && existsSync(join(dataDirectory,'hotel-icon-assets','required_point.xlsx')) &&
+    existsSync(new URL('../.influx.env',import.meta.url)) && (process.env.HOTEL_ICON_PYTHON || existsSync(new URL('../.venv/bin/python',import.meta.url)));
+  if((process.env.HOTEL_ICON_ANALYTICS??(localAnalytics?'1':'0'))==='1') stopAnalytics=startHotelAnalytics();
   console.log('已连接测试群。当前模式：'+(solo?'单账号测试':'多账号群聊'));
   createInterface({input:process.stdin}).on('line',async line=>{
     if(solo && line.trim()==='mode-poll') try {await sendModePoll();}catch(e){console.error(e.message);}
@@ -108,7 +118,7 @@ function onChat(m){
     return sendGroup(content,{...options,quotedMessageId:m.id._serialized,ignoreQuoteErrors:false});
   };
   return handleIncoming(m,{
-    plant,group,solo,selfIds,actorFor:access.canonical,roleFor:access.roleFor,aiEnabled:Boolean(process.env.DEEPSEEK_API_KEY),
+    plant,group,solo,selfIds,actorFor:identify,roleFor:access.roleFor,aiEnabled:Boolean(process.env.DEEPSEEK_API_KEY),
     clarify:message=>clarify({...message,author:access.canonical(message.author),getQuotedMessage:()=>message.getQuotedMessage()}),interpret,isOutgoing:messages.isOutgoing,sendGroup:reply,
     deliver:body=>deliver(body,reply,m.id._serialized),sendModePoll:()=>sendModePoll(reply)
   });
@@ -141,12 +151,14 @@ async function handleVote(vote,messageId){
     }
     const option=vote.selectedOptions[0].name;
     const choice=[...MODES,'需要助手处理','不用'].includes(option)?option:new Map([['确认操作','确认'],['取消操作','拒绝']]).get(option);
-    const result=plant.vote(messageId || vote.parentMessage.id._serialized,choice,solo?'self':access.canonical(voter),solo?'approver':access.roleFor(voter));
+    const actor=solo?'self':await identify(voter);
+    const result=plant.vote(messageId || vote.parentMessage.id._serialized,choice,actor,solo?'approver':access.roleFor(actor));
     if(result) console.log('已记录投票结果',result);
   }catch(e){console.error('投票处理失败',e.message);}
 }
 async function reconcilePolls(){
   try{
+    try {plant.refreshHotel();} catch(e){console.error('策略历史同步失败',e.message);}
     plant.notifyExpiredModePolls();
     for(const {message} of plant.pendingPolls()){
       try {
@@ -157,11 +169,13 @@ async function reconcilePolls(){
       }
     }
   }catch(e){console.error('读取当前投票失败',String(e));}
+  try{await plant.processStartChecks(readStartPoints);}catch(e){console.error("启动检查待重试",e.message);}
   await flushReplies(plant,(body,id)=>{
     if(id.startsWith('intervene:')){
       const quote=id.slice('intervene:'.length);
       return deliver(body,(content,options)=>sendGroup(content,{...options,quotedMessageId:quote}),quote);
     }
+    if(id.startsWith('start-check:')) return deliver(body);
     if(id.startsWith('strategy:')) return deliver(body,sendStrategy);
     const quote=id.match(/^(?:poll|mode|expired-mode|delivery:[^:]+):(.+)$/)?.[1];
     return sendGroup(body,quote?{quotedMessageId:quote}:undefined);
@@ -172,6 +186,7 @@ let stopping=false;
 async function shutdown(code){
   if(stopping) return;
   stopping=true;
+  stopAnalytics?.();
   const timeout=setTimeout(()=>process.exit(code),5000);
   timeout.unref();
   try {await client.destroy();} catch(error){console.error('关闭会话时：',error.message);} finally {process.exit(code);}

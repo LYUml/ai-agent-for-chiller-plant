@@ -1,0 +1,8 @@
+pandas>=2.0
+numpy
+influxdb-client
+requests
+openpyxl
+scikit-learn
+joblib
+xgboost

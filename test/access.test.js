@@ -5,7 +5,7 @@ import {createPlant} from '../src/plant.js';
 import {handleIncoming} from '../src/incoming.js';
 
 test('三个模拟群账号：查看、申请、独立审批和重复票',async()=>{
-  const access=loadAccess({OPERATOR_IDS:'operator',APPROVER_IDS:'lead'});
+  const access=loadAccess({SECOND_APPROVAL_ACTIONS:'stop',VIEWER_IDS:'reader',OPERATOR_IDS:'operator',APPROVER_IDS:'lead'});
   const plant=createPlant(':memory:',access.secondApproval);
   let seq=0;
   async function chat(author,body){

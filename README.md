@@ -1,6 +1,57 @@
-# WhatsApp Chiller Plant Demo
+# WhatsApp Chiller Plant Agent
 
-A WhatsApp test group can review operating recommendations, issue commands, and query two simulated chillers (units 2 and 3). Direct commands require operator confirmation. Strategies follow the group approval mode. Set DEEPSEEK_API_KEY in a local .env file to enable natural-language requests; the offline replay works without a key.
+The configured WhatsApp group can review Hotel ICON operating recommendations, check plant observations, record operator feedback, and approve proposals. The offline demo uses two simulated chillers. Group mode uses read-only plant data. Set DEEPSEEK_API_KEY in the local .env to enable the optional natural-language classifier.
+
+## Hotel ICON 接入
+
+本机已导入 2026-12-01 交接快照。策略引擎和适配代码在仓库内，模型、点表和运行记录保存在 Git 忽略的 `data/`。在新机器上，先用 Node.js 24+ 安装 npm 依赖，再执行：
+
+```sh
+npm run hotel:import -- /path/to/hotel_icon_handoff_20261201
+python3 -m venv .venv
+.venv/bin/python -m pip install -r scripts/hotel-icon/requirements.txt
+npm run hotel -- replay 历史策略 2026-11-07 11:02
+```
+
+计算引擎需要 Python 3.10+。macOS 的 XGBoost 需要 OpenMP 动态库。本机已在项目虚拟环境中配置。回放仅依赖 Node 和历史记录。再次导入只补齐缺失文件。每个群启动后会索引新记录，首次索引不会向群里补发旧建议。
+
+| 群内提及助手或引用它发出的策略 | 可查内容 |
+| --- | --- |
+| `有無需要加機？`、`最新策略` | 香港采样时间、当前与建议组合、增减容量、负荷和水温 |
+| `历史策略 2026-11-07 11:02` | 该香港时间分钟内最后一条记录 |
+| 引用策略回复 `批准`、`拒绝` | 新鲜且仍为最新的 Hotel ICON 整组策略可由审批员登记决定 |
+| 引用策略回复 `已启动 WCC1`、`已停 WCC4` 、`已改到 7.5 度` 或 `WCC1 已改到 7.5 度` | 保存该策略对应步骤、报称值、发言人和时间 |
+| 引用策略发仪表照片 | macOS Apple Vision 本机识别带标签的供水设定值。不确定时请现场改用文字 |
+| 引用策略回复 `换好了吗？` | 分列审批、逐项现场报告、两小时内下一条组合和设定记录 |
+| `现场点位`、`查 WCC4` | 从 InfluxDB 读取运行反馈；全表含总回水和分组供水点，显示时间、缺测或过期 |
+| `泵轮换`、`回路水温`、`冷却塔状态`、`告警` | 设备建议、分区供回水温和带时间的运行快照 |
+| `策略依据`、`负荷预测`、`舒适度`、`预测误差` | 规则依据、1 小时序列和 24 小时峰值、两区室温、到期预测与实测误差 |
+| `节能日报 2026-11-07` | 对应日期已通过完整性与自检审核的报告 |
+
+`H…` 标识一条不可变的 Hotel ICON 推荐。超过一小时、或有更新策略后，旧建议仅供回放。群成员可分别记录设备反馈和审批结果。审批不向现场设备发令。原有 `S…` 单机申请沿用原审批和投票策略。
+
+### 单机启动的只读检查
+
+群内提及助手发送 `开启二号机` 或 `启动 3 号机`。助手先检查最近一小时的运行反馈、功率、自动模式、CE 和两路 TFALM。仅在检查通过后提供确认投票。文字或投票确认后重读现场数据。改机号会触发新机组的预检。自动模式下的单机启动策略也要通过登记前的检查。
+
+本项目沿用交接代码的 10 kW 功率判断线、20 分钟最短停机时间及数据中断阈值。运行反馈与功率都需要覆盖至少 20 分钟的停机样本。缺测、过期、序列冲突、运行中、故障或手动模式均拦截本次申请。检查结果和点位时间随操作编号写入群数据库，引用回执问「为什么」可查看最近一次检查。样本之间的状态变化仍可能漏检。
+
+检查通过且确认后，单机申请记为「已登记启动意向（联锁待核实）」。水流、泵阀联锁和检修锁定仍须由现场或 BMS 核实。整个流程只读现场数据。Hotel ICON 整组策略审批单独记录建议的接受或拒绝。
+
+### 更新分析数据
+
+在本地 `.influx.env` 配置只读连接及 `INFLUX_MEASUREMENT`。以下命令分别计算策略与预测、运行告警检查、检查冷却塔，并把结果写到项目的私有目录。
+
+```sh
+npm run hotel -- recommend
+npm run hotel -- warnings
+npm run hotel -- towers
+npm run hotel -- replay 最新策略
+```
+
+已导入点表并配置 Python 和 InfluxDB 时，连接群后会自动刷新分析数据。可在 `.env` 用 `HOTEL_ICON_ANALYTICS=0` 关闭或用 `1` 显式开启。推荐按小时计算，告警和冷却塔按十分钟窗口检查。窗口内成功的调度任务会去重。设 `HOTEL_ICON_NOTIFY=1` 开启新建议的主动群提醒。未开启时仍可主动查询和回复。也可以让 `HOTEL_ICON_RUNTIME` 指向已有后端的运行目录，从那里读取新记录；已有计算进程时保持本项目的调度关闭。
+
+要接入已有节能日报，运行 `npm run hotel -- savings --date YYYY-MM-DD --report-dir /path/to/day-output`。接受师姐产出的汇总 CSV、自检表、两张报告图和同日工作簿。缺少完整报告时群助手会显示待复核。交接包没有生成原始节能核算表所需的完整计算程序。
 
 ## Run the local demo
 
@@ -17,41 +68,28 @@ The replay uses an in-memory SQLite database. It walks through a recommendation,
 ## Connect a WhatsApp test group
 
 1. Run `npm start`. In WhatsApp on the test account, open **Linked devices** and scan the terminal QR code. The terminal lists the groups visible to that account. Copy the ID of the intended test group.
-2. Stop the process, then run `TEST_GROUP_ID='YOUR_GROUP_ID@g.us' npm start` with the actual group ID. From a second account, mention the linked account in a message in that group. Copy the sender ID printed in the terminal.
-3. Stop the process and restart with the sender authorized as an operator:
+2. Stop the process, then run `TEST_GROUP_ID='YOUR_GROUP_ID@g.us' npm start` with the actual group ID. The identified members of this group can now submit and approve proposals.
 
-   ```sh
-   TEST_GROUP_ID='YOUR_GROUP_ID@g.us' OPERATOR_IDS='YOUR_SENDER_ID' npm start
-   ```
+## Group roles and single-person confirmation
 
-For multiple operators, separate the exact sender IDs with commas. On macOS, the adapter tries the standard Google Chrome installation. Set `CHROME_PATH` to select a different browser executable.
+Identified members of the configured group have **approval permission by default**. For explicit exceptions, set VIEWER_IDS for read-only members and OPERATOR_IDS for members who may submit requests but cannot approve another member’s request. APPROVER_IDS continues to work for explicitly designated approvers. Without a sender identity the account has viewer access.
 
-## Group roles and independent approval
-
-Unlisted group members are **viewers** (只读权限) and can query status, reports,
-and reasons. **Operators** (操作权限) can submit commands, record feedback and
-edit their own pending requests. **Approvers** (审批权限) can also decide on
-other people's requests and change the strategy approval mode. Existing
-deployments should assign approvers explicitly before switching to this version.
-
-Configure the WhatsApp process in the local .env file, then restart it:
+Configure exceptions and the independent-approval rule in the local .env file:
 
 ```dotenv
-OPERATOR_IDS=OPERATOR_ACCOUNT_ID
-APPROVER_IDS=APPROVER_ACCOUNT_ID
-SECOND_APPROVAL_ACTIONS=stop
+VIEWER_IDS=
+OPERATOR_IDS=
+APPROVER_IDS=
+SECOND_APPROVAL_ACTIONS=
 ```
 
-Use actual sender IDs and separate multiple entries with commas. The demo
-default requires a different approver for a manual stop. Use `start,stop`
-for both actions, `start` for starts only, or an explicitly empty value for
-neither. Other direct commands still require confirmation. A protected request
-cannot be approved by its requester or anyone who edited it, including an
-approver. The rule is recorded when the request is created. A vote from an
-ineligible account leaves the request pending. Strategy approval mode does
-not bypass the manual command policy. Single-account mode uses one identity
-and therefore cannot supply a second approver. Run
-`node --test test/access.test.js` for the simulated multi-account walkthrough.
+By default, one member can request, revise and confirm a manual start or stop.
+Confirmation is a separate text reply or poll vote. This also applies to
+unexpired requests that were waiting for a second person before restart.
+
+Separate account IDs with commas. To re-enable independent approval, set
+`SECOND_APPROVAL_ACTIONS` to `start`, `stop` or `start,stop`. While enabled,
+protected requests require an approver who neither submitted nor edited them.
 
 ## Try the three interactions
 

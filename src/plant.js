@@ -1,4 +1,6 @@
+import {normalizeStart,openStartChecks} from './hotel-icon/start-check.js';
 import { DatabaseSync } from 'node:sqlite';
+import {openHotelStrategies} from './hotel-icon/strategy.js';
 import { randomUUID } from 'node:crypto';
 
 export const MODES=['手动批准','自动批准','完全权限'];
@@ -15,7 +17,7 @@ export function modeRequest(text){
   if(target) return '完全权限';
 }
 // Single test group per database. Every reply and simulated write is transactional.
-export function createPlant(path = ':memory:', secondApproval = new Set(), {live = false} = {}) {
+export function createPlant(path = ':memory:', secondApproval = new Set(), {live = false,hotelIcon} = {}) {
   const db = new DatabaseSync(path);
   db.exec('PRAGMA busy_timeout=5000');
   db.exec(`CREATE TABLE IF NOT EXISTS messages(id TEXT PRIMARY KEY);
@@ -37,19 +39,26 @@ export function createPlant(path = ':memory:', secondApproval = new Set(), {live
   const run = (sql,...args) => db.prepare(sql).run(...args);
   const get = (sql,...args) => db.prepare(sql).get(...args);
   db.exec('CREATE TABLE IF NOT EXISTS request_policy(op TEXT PRIMARY KEY, authors TEXT NOT NULL, independent INTEGER NOT NULL)');
+  // Disabling independent approval also releases pending requests created under the old rule.
+  const requiresPeer=policy=>secondApproval.size>0 && Boolean(policy?.independent);
+  const peerPrompt='请另一位具有审批权限的成员确认。';
   function mayDecide(op,actor,role){
     if(role==='viewer') return false;
     const policy=get('SELECT authors,independent FROM request_policy WHERE op=?',op);
     if(!policy) return role==='approver';
     const authors=JSON.parse(policy.authors);
-    if(policy.independent) return role==='approver' && Boolean(actor) && !authors.includes(actor);
+    if(requiresPeer(policy)) return role==='approver' && Boolean(actor) && !authors.includes(actor);
     return role==='approver' || authors.includes(actor);
   }
-  function draft(unit,action,reason,deadline=null,source=null,policy=null) {
+  const checks=live?openStartChecks(db):null;
+  function draft(unit,action,reason,deadline=null,source=null,policy=null,automatic=false) {
     const id = 'S'+randomUUID().slice(0,8);
     run("INSERT INTO ops(id,unit,action,status,reason,expires,source_strategy) VALUES(?,?,?,'待确认',?,min(unixepoch()+600,coalesce(?,unixepoch()+600)),?)",id,unit,action,reason,deadline,source);
     if(policy) run("INSERT INTO request_policy VALUES(?,?,?)",id,JSON.stringify(policy.authors),Number(policy.independent));
-    return `[${live?"仅审批":"模拟"} · 操作编号：${id}] ${action} ${unit} 号机。${policy?.independent?'请另一位具有审批权限的成员确认。':''}依据：${reason}。${deadline ? "最迟于 "+new Date(Math.min(deadline*1000,Date.now()+600000)).toISOString()+" 确认。" : "请在 10 分钟内确认。"}回复「确认 ${id}」，或引用本消息拒绝、修改、追问。`;
+    const prompt=`[${live?"仅审批":"模拟"} · 操作编号：${id}] ${action} ${unit} 号机。${requiresPeer(policy)?peerPrompt:''}依据：${reason}。${deadline ? "最迟于 "+new Date(Math.min(deadline*1000,Date.now()+600000)).toISOString()+" 确认。" : "请在 10 分钟内确认。"}回复「确认 ${id}」，或引用本消息拒绝、修改、追问。`;
+    if(live && action==='启动' && !automatic)
+      return checks.schedule(id,'预检中',prompt,policy?.authors.at(-1)??null);
+    return prompt;
   }
   db.exec("CREATE TABLE IF NOT EXISTS mode_setting(id INTEGER PRIMARY KEY, mode TEXT, revision INTEGER); INSERT OR IGNORE INTO mode_setting VALUES(1,'手动批准',0); CREATE TABLE IF NOT EXISTS mode_poll(message TEXT PRIMARY KEY, revision INTEGER, expires INTEGER)");
   const setting=()=>get('SELECT mode,revision FROM mode_setting WHERE id=1');
@@ -69,14 +78,15 @@ export function createPlant(path = ':memory:', secondApproval = new Set(), {live
     const p=live?null:get('SELECT * FROM points WHERE unit=?',unit);
     if(p && p.running===Number(action==='启动')) return '模拟策略检查：'+unit+' 号机已达目标，无需'+action+'。';
     const {mode}=setting();
-    const proposal=draft(unit,action,reason,deadline,source);
-    if(mode==='手动批准' || (mode==='自动批准' && (unit!==2 || action!=='启动'))) return proposal+' 策略模式：'+mode;
+    const automatic=mode==='完全权限' || (mode==='自动批准' && unit===2 && action==='启动');
+    const proposal=draft(unit,action,reason,deadline,source,null,automatic);
+    if(!automatic) return proposal+' 策略模式：'+mode;
     const id=proposal.match(/S[0-9a-f]{8}/)[0];
     return (live?'策略（':'模拟策略（')+mode+'）：'+route({text:'确认 '+id,operator:true});
 
   }
   db.exec('CREATE TABLE IF NOT EXISTS intent_choices(actor TEXT PRIMARY KEY, request TEXT, unit INTEGER, expires INTEGER)');
-  function route({id,text,observation,quoted='',operator=false,actor=null,role=operator?'approver':'viewer',askUnit,intentChoice,quotedRequest}) {
+  function route({id,text,observation,imageValue,quoted='',operator=false,actor=null,role=operator?'approver':'viewer',askUnit,intentChoice,quotedRequest}) {
     if(askUnit){
       run('INSERT OR REPLACE INTO intent_choices VALUES(?,?,?,unixepoch()+300)',actor,id,askUnit);
       return '你想查 '+askUnit+' 号机的状态，还是申请启动？请在 5 分钟内直接回复「查状态」或「申请启动」，也可以回复「取消」。';
@@ -87,6 +97,10 @@ export function createPlant(path = ':memory:', secondApproval = new Set(), {live
       run('DELETE FROM intent_choices WHERE actor=?',actor);
       if(text==='取消') return '已取消这次询问。';
       text=(text.startsWith('查')?'查询 ':'启动 ')+pending.unit+' 号机';
+    }
+    if(hotel && !askUnit && !intentChoice){
+      const result=hotel.handle({id,text:observation?.intent==='need'?'当前策略':text,quoted,role,actor,imageValue});
+      if(result!==null) return result;
     }
     if(observation?.intent==='need'){
       return '当前没有实时负荷和可用容量数据，无法判断是否需要加机。可以查询机组状态或引用一条策略查看当次依据。';
@@ -100,7 +114,7 @@ export function createPlant(path = ':memory:', secondApproval = new Set(), {live
         ? '已记录现场反馈。模拟点位显示 '+observation.unit+' 号机'+(point.running?'运行':'停机')+'，采样时间 '+point.sampled+' UTC。'
         : '已记录现场反馈。当前没有对应设备的模拟点位可供核对。';
     }
-    const t=text.trim();
+    const t=normalizeStart(text.trim());
     const request=modeRequest(t);
     if(request==='show') return '当前策略模式：'+setting().mode;
     if(MODES.includes(request)){
@@ -130,13 +144,17 @@ export function createPlant(path = ':memory:', secondApproval = new Set(), {live
     if(!/^(确认|拒绝|修改|改成|为什么|暂缓|先别|已经手动|收到|可以)/.test(body)) return null;
     if(body==='收到') return null;
     if(!op) return '请引用对应操作消息或附上唯一操作编号。';
-    if(body.startsWith('为什么')) return op.id+' 的记录依据：'+op.reason+(op.source_strategy?'（来源策略：'+op.source_strategy+'）':'');
+    if(body.startsWith('为什么')) return op.id+' 的记录依据：'+op.reason+(op.source_strategy?'（来源策略：'+op.source_strategy+'）':'')+(checks?.reason(op.id)??'');
     if(role==='viewer') return '处理此操作需要操作权限或审批权限。';
     if(['确认','拒绝'].includes(body) && !mayDecide(op.id,actor,role))
       return '这项申请需要由符合条件且具有审批权限的成员处理。';
     const policy=get('SELECT * FROM request_policy WHERE op=?',op.id);
     const authors=policy?JSON.parse(policy.authors):[];
     if(role==='operator' && !authors.includes(actor)) return '仅可调整自己提交的申请。';
+    if(['预检中','复核中'].includes(op.status) && /^(拒绝|暂缓|先别|已经手动)/.test(body)){
+      run("UPDATE ops SET status='已取消' WHERE id=?",op.id);
+      return op.id+' 申请已取消。如需处理请重新发起。';
+    }
     if(op.status!=='待确认' && op.status!=='暂缓') return op.id+' 当前状态：'+op.status;
     const status=s=>run('UPDATE ops SET status=? WHERE id=?',s,op.id);
     if (!op.expires || op.expires <= Date.now()/1000) {
@@ -145,10 +163,18 @@ export function createPlant(path = ':memory:', secondApproval = new Set(), {live
     }
     if(/^(暂缓|先别)/.test(body)) {status('暂缓');return '已暂缓 '+op.id+(/为什么/.test(body)?'。记录依据：'+op.reason:'');}
     if(body==='拒绝') {status('已拒绝');return '已拒绝 '+op.id;}
-    if(/^(修改为|改成)\s*[23]\s*号机$/.test(body)) {status('已替换');return draft(+unit[1],op.action,'工程师修改了待确认操作的目标设备',op.expires,op.source_strategy,policy || secondApproval.has(op.action)?{authors:[...new Set([...authors,actor].filter(Boolean))],independent:Boolean(policy?.independent || secondApproval.has(op.action))}:null);}
+    if(/^(修改为|改成)\s*[23]\s*号机$/.test(body)){
+      status('已替换');
+      const independent=requiresPeer(policy) || secondApproval.has(op.action);
+      const updatedPolicy=policy || independent ? {
+        authors:[...new Set([...authors,actor].filter(Boolean))],independent
+      } : null;
+      return draft(+unit[1],op.action,'工程师修改了待确认操作的目标设备',op.expires,op.source_strategy,updatedPolicy);
+    }
     const p=live?null:get('SELECT * FROM points WHERE unit=?',op.unit);
     if(body.startsWith('已经手动')) {run('INSERT INTO feedback VALUES(?,?)',id,text+' '+quoted);status('暂缓');if(live) return '已暂缓并记录现场反馈。';return '已暂缓并记录现场反馈；模拟点位显示'+(p.running?'运行':'停机')+'，请核对。';}
     if(body!=='确认') return '请明确回复「确认 '+op.id+'」、拒绝、暂缓或改成 3 号机。';
+    if(live && op.action==='启动') return checks.schedule(op.id,'复核中',null,actor);
     if(live){status('已批准（未执行）');return op.id+' 已批准。设备控制尚未接入，未下发指令。';}
     // A confirmed target supersedes earlier conflicting proposals, even when
     // the unit already has the requested state. A draft alone changes nothing.
@@ -209,7 +235,11 @@ export function createPlant(path = ':memory:', secondApproval = new Set(), {live
     return op.status;
   }
   db.exec("CREATE TABLE IF NOT EXISTS outgoing_messages(id TEXT PRIMARY KEY)");
+  const hotel=hotelIcon?openHotelStrategies(db,hotelIcon):null;
   return {
+    processStartChecks:read=>checks?.process(read),
+    hotelEnabled:Boolean(hotel),
+    refreshHotel:()=>hotel?.refresh(),
     rememberOutgoing(id){run("INSERT OR IGNORE INTO outgoing_messages VALUES(?)",id);},
     isOutgoing(id){return Boolean(get("SELECT 1 FROM outgoing_messages WHERE id=?",id));},
     strategy,submitStrategy,setting,clarifications,proposalState,
@@ -234,7 +264,13 @@ export function createPlant(path = ':memory:', secondApproval = new Set(), {live
     queueReply(body,quote){
       run('INSERT INTO outbox VALUES(?,?)','delivery:'+randomUUID()+(quote?':'+quote:''),body);
     },
-    pendingReplies(){return db.prepare('SELECT id, body FROM outbox ORDER BY rowid').all();},
+    pendingReplies(){
+      const replies=db.prepare('SELECT id, body FROM outbox ORDER BY rowid').all();
+      if(!secondApproval.size){
+        for(const reply of replies) reply.body=reply.body.replace('号机。'+peerPrompt+'依据：','号机。依据：');
+      }
+      return replies;
+    },
     markReplySent(id){run('DELETE FROM outbox WHERE id=?',id);},
     pendingPolls(){return db.prepare("SELECT message FROM polls JOIN ops ON polls.op=ops.id WHERE status IN ('待确认','暂缓') AND expires > unixepoch() UNION ALL SELECT message FROM mode_poll WHERE revision=(SELECT revision FROM mode_setting WHERE id=1) AND expires>unixepoch() UNION SELECT prompt AS message FROM clarifications WHERE until>unixepoch()*1000 UNION SELECT message FROM decided_poll WHERE decided>unixepoch()-86400 ORDER BY message").all();},
     bindPoll(message,op){run('INSERT INTO polls VALUES(?,?)',message,op);},

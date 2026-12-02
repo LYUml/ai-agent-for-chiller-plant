@@ -9,6 +9,8 @@
     "understand": "node --env-file-if-exists=.env scripts/understand.js",
     "regression": "npm test && npm run understand -- --repeat",
     "strategy:submit": "node --env-file-if-exists=.env scripts/submit-strategy.js",
+    "hotel:import": "node scripts/import-hotel-icon.js",
+    "hotel": "node --env-file-if-exists=.env --env-file-if-exists=.influx.env scripts/hotel-icon.js",
     "influx:query": "node scripts/influx-query.js"
   },
   "keywords": [],
