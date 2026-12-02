@@ -116,3 +116,41 @@ test('原生提及加开一号机直接生成 WhatsApp 单选审批票，可改�
   assert.match(sent.at(-1).pollName,/启动 4 号机/);
   assert.match(plant.vote(sent.at(-1).id._serialized,'确认',message.author),/4 号机申请已批准/);
 });
+
+test('ct1转ct2 是一张有方向的冷却塔审批票，修改和确认都保留塔号',async()=>{
+  const {default:wa}=await import('whatsapp-web.js');
+  const plant=createPlant(':memory:',new Set(),{live:true});
+  const sent=[];
+  const send=content=>{
+    const message={id:{_serialized:'out-'+sent.length},fromMe:true,content,pollName:content.pollName};
+    plant.rememberOutgoing(message.id._serialized);
+    sent.push(message);
+    return message;
+  };
+  const ctx={group:'g',plant,selfIds:['99@lid'],aiEnabled:true,
+    deliver:body=>deliverReply(plant,body,send,(title,choices)=>new wa.Poll(title,choices))};
+  const message={type:'chat',from:'g',author:'member',mentionedIds:['99@lid'],id:{_serialized:'switch'},body:'@99 ct1转ct2'};
+  await handleIncoming(message,ctx);
+  await handleIncoming(message,ctx);
+  assert.equal(sent.length,2);
+  const original=sent.at(-1);
+  assert.match(original.pollName,/切换冷却塔 CT1 → CT2/);
+  assert.deepEqual(original.content.pollOptions.map(option=>option.name),['确认操作','取消操作']);
+  assert.equal(original.content.options.allowMultipleAnswers,false);
+  const reply={...message,mentionedIds:[],hasQuotedMsg:true,getQuotedMessage:async()=>original};
+  await handleIncoming({...reply,body:'改成三号机',id:{_serialized:'wrong-kind'}},ctx);
+  assert.match(sent.at(-1).content,/设备类型不一致/);
+  await handleIncoming({...reply,body:'改成CT4',id:{_serialized:'revise'}},ctx);
+  const replacement=sent.at(-1);
+  assert.match(replacement.pollName,/CT1 → CT4/);
+  assert.match(plant.vote(original.id._serialized,'确认','member'),/已替换/);
+  assert.match(plant.vote(replacement.id._serialized,'确认','member'),/CT1 → CT4申请已批准/);
+  assert.equal(plant.vote(replacement.id._serialized,'确认','member'),null);
+  for(const body of ['不要CT1转CT2','CT1转CT2？','已从CT1转到CT2','CT1转CT1','CT1转CT5','CT1转CH2']){
+    await handleIncoming({...message,id:{_serialized:body},body:'@99 '+body},ctx);
+    assert.equal(typeof sent.at(-1).content,'string');
+  }
+  await handleIncoming({...message,body:'麻煩將ＣＴ２切換到 CT-1',mentionedIds:[],id:{_serialized:'reverse'}},ctx);
+  assert.match(sent.at(-1).pollName,/CT2 → CT1/);
+  assert.match(plant.vote(sent.at(-1).id._serialized,'拒绝','member'),/已拒绝/);
+});

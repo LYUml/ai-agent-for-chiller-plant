@@ -1,4 +1,4 @@
-import {normalizeCommand,REQUEST_OPTIONS} from './mention.js';
+import {normalizeCommand,towerRequest,REQUEST_OPTIONS} from './mention.js';
 import { DatabaseSync } from 'node:sqlite';
 import {openHotelStrategies} from './hotel-icon/strategy.js';
 import { randomUUID } from 'node:crypto';
@@ -21,6 +21,7 @@ export function createPlant(path = ':memory:', secondApproval = new Set(), {live
   const db = new DatabaseSync(path);
   db.exec('PRAGMA busy_timeout=5000');
   db.exec(`CREATE TABLE IF NOT EXISTS messages(id TEXT PRIMARY KEY);
+    CREATE TABLE IF NOT EXISTS tower_switches(op TEXT PRIMARY KEY, origin INTEGER NOT NULL, target INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS ops(id TEXT PRIMARY KEY, unit INTEGER, action TEXT, status TEXT, reason TEXT);
     `);
   if(live){
@@ -50,11 +51,19 @@ export function createPlant(path = ':memory:', secondApproval = new Set(), {live
     if(requiresPeer(policy)) return role==='approver' && Boolean(actor) && !authors.includes(actor);
     return role==='approver' || authors.includes(actor);
   }
-  function draft(unit,action,reason,deadline=null,source=null,policy=null) {
+  function operationLabel(op){
+    if(op.action==='切换冷却塔'){
+      const tower=get('SELECT origin,target FROM tower_switches WHERE op=?',op.id);
+      return '切换冷却塔 CT'+tower.origin+' → CT'+tower.target;
+    }
+    return op.action+' '+op.unit+' 号机';
+  }
+  function draft(unit,action,reason,deadline=null,source=null,policy=null,tower=null) {
     const id = 'S'+randomUUID().slice(0,8);
     run("INSERT INTO ops(id,unit,action,status,reason,expires,source_strategy) VALUES(?,?,?,'待确认',?,min(unixepoch()+600,coalesce(?,unixepoch()+600)),?)",id,unit,action,reason,deadline,source);
+    if(tower) run('INSERT INTO tower_switches VALUES(?,?,?)',id,tower.from,tower.to);
     if(policy) run("INSERT INTO request_policy VALUES(?,?,?)",id,JSON.stringify(policy.authors),Number(policy.independent));
-    return `[${live?"申请":"模拟"} · 操作编号：${id}] ${action} ${unit} 号机。${requiresPeer(policy)?peerPrompt:''}依据：${reason}。${deadline ? "最迟于 "+new Date(Math.min(deadline*1000,Date.now()+600000)).toISOString()+" 确认。" : "请在 10 分钟内确认。"}回复「确认 ${id}」，或引用本消息拒绝、修改、追问。`;
+    return `[${live?"申请":"模拟"} · 操作编号：${id}] ${operationLabel({id,unit,action})}。${requiresPeer(policy)?peerPrompt:''}依据：${reason}。${deadline ? "最迟于 "+new Date(Math.min(deadline*1000,Date.now()+600000)).toISOString()+" 确认。" : "请在 10 分钟内确认。"}回复「确认 ${id}」，或引用本消息拒绝、修改、追问。`;
   }
   db.exec("CREATE TABLE IF NOT EXISTS mode_setting(id INTEGER PRIMARY KEY, mode TEXT, revision INTEGER); INSERT OR IGNORE INTO mode_setting VALUES(1,'手动批准',0); CREATE TABLE IF NOT EXISTS mode_poll(message TEXT PRIMARY KEY, revision INTEGER, expires INTEGER)");
   const setting=()=>get('SELECT mode,revision FROM mode_setting WHERE id=1');
@@ -122,6 +131,14 @@ export function createPlant(path = ':memory:', secondApproval = new Set(), {live
     const ids=[...new Set(references.map(id=>'S'+id.slice(1).toLowerCase()))];
     const op=ids.length===1 && get('SELECT * FROM ops WHERE id=?',ids[0]);
     const body=normalizeCommand(t.replace(/S[0-9a-f]{8}\b/gi,'').trim());
+    const tower=towerRequest(body);
+    if(tower?.error) return tower.error;
+    if(tower && !tower.revise){
+      if(role==='viewer') return '提交操作申请需要操作权限或审批权限。';
+      if(tower.from===tower.to) return '转出塔和转入塔相同，请核对塔号。';
+      return draft(null,'切换冷却塔','工程师申请切换冷却塔',null,null,
+        {authors:actor?[actor]:[],independent:secondApproval.size>0},tower);
+    }
     const unit=body.match(/(?<!\d)([1-4])\s*号机/);
     if (/^(查询|状态|现在|.*开了吗)/.test(body) && unit) {
       if(live) return 'influx-read:'+unit[1];
@@ -137,7 +154,7 @@ export function createPlant(path = ':memory:', secondApproval = new Set(), {live
       return draft(+direct[2],action,'工程师直接要求',null,null,
         {authors:actor?[actor]:[],independent:secondApproval.has(action)});
     }
-    if(!/^(确认|拒绝|修改|改成|为什么|暂缓|先别|已经手动|收到|可以)/.test(body)) return null;
+    if(!tower?.revise && !/^(确认|拒绝|修改|改成|为什么|暂缓|先别|已经手动|收到|可以)/.test(body)) return null;
     if(body==='收到') return null;
     if(!op) return '请引用对应操作消息或附上唯一操作编号。';
     if(body.startsWith('为什么')) return op.id+' 的记录依据：'+op.reason+(op.source_strategy?'（来源策略：'+op.source_strategy+'）':'');
@@ -155,18 +172,24 @@ export function createPlant(path = ':memory:', secondApproval = new Set(), {live
     }
     if(/^(暂缓|先别)/.test(body)) {status('暂缓');return '已暂缓 '+op.id+(/为什么/.test(body)?'。记录依据：'+op.reason:'');}
     if(body==='拒绝') {status('已拒绝');return '已拒绝 '+op.id;}
-    if(/^(修改为|改成)\s*[1-4]\s*号机$/.test(body)){
+    const towerSwitch=op.action==='切换冷却塔';
+    if(tower?.revise || /^(修改为|改成)\s*[1-4]\s*号机$/.test(body)){
+      if(Boolean(tower)!==towerSwitch) return '设备类型不一致，请核对原申请。';
+      if(tower){
+        tower.from??=get('SELECT origin FROM tower_switches WHERE op=?',op.id).origin;
+        if(tower.from===tower.to) return '转出塔和转入塔相同，请核对塔号。';
+      }
       status('已替换');
-      const independent=requiresPeer(policy) || secondApproval.has(op.action);
+      const independent=requiresPeer(policy) || (towerSwitch?secondApproval.size>0:secondApproval.has(op.action));
       const updatedPolicy=policy || independent ? {
         authors:[...new Set([...authors,actor].filter(Boolean))],independent
       } : null;
-      return draft(+unit[1],op.action,'工程师修改了待确认操作的目标设备',op.expires,op.source_strategy,updatedPolicy);
+      return draft(tower?null:+unit[1],op.action,'工程师修改了待确认操作的目标设备',op.expires,op.source_strategy,updatedPolicy,tower);
     }
     const p=live?null:get('SELECT * FROM points WHERE unit=?',op.unit);
-    if(body.startsWith('已经手动')) {run('INSERT INTO feedback VALUES(?,?)',id,text+' '+quoted);status('暂缓');if(live) return '已暂缓并记录现场反馈。';return '已暂缓并记录现场反馈；模拟点位显示'+(p.running?'运行':'停机')+'，请核对。';}
-    if(body!=='确认') return '请明确回复「确认 '+op.id+'」、拒绝、暂缓或改成 3 号机。';
-    if(live){status('已批准');return op.id+' · '+op.action+' '+op.unit+' 号机申请已批准。';}
+    if(body.startsWith('已经手动')) {run('INSERT INTO feedback VALUES(?,?)',id,text+' '+quoted);status('暂缓');if(live || towerSwitch) return '已暂缓并记录现场反馈。';return '已暂缓并记录现场反馈；模拟点位显示'+(p.running?'运行':'停机')+'，请核对。';}
+    if(body!=='确认') return '请明确回复「确认 '+op.id+'」、拒绝、暂缓或'+(towerSwitch?'改成 CT3。':'改成 3 号机。');
+    if(live || towerSwitch){status('已批准');return op.id+' · '+operationLabel(op)+'申请已批准。';}
     // A confirmed target supersedes earlier conflicting proposals, even when
     // the unit already has the requested state. A draft alone changes nothing.
     run(`UPDATE ops SET status='已被后续确认取代'
@@ -253,6 +276,7 @@ export function createPlant(path = ':memory:', secondApproval = new Set(), {live
     rememberOutgoing(id){run("INSERT OR IGNORE INTO outgoing_messages VALUES(?)",id);},
     isOutgoing(id){return Boolean(get("SELECT 1 FROM outgoing_messages WHERE id=?",id));},
     strategy,submitStrategy,setting,clarifications,proposalState,
+    proposalLabel:id=>operationLabel(get('SELECT * FROM ops WHERE id=?',id)),
     bindIntentPrompt(actor,request,prompt){
       run('UPDATE intent_choices SET request=? WHERE actor=? AND request=?',prompt,actor,request);
     },

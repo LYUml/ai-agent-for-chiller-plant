@@ -12,7 +12,7 @@ export async function flushReplies(plant, send) {
 }
 
 export async function deliverReply(plant, reply, send, makePoll, quotedMessageId) {
-  const draft = reply.match(/^\[(?:模拟|申请|仅审批) · 操作编号：(S[0-9a-f]{8})\] (启动|停止) ([1-4]) 号机/);
+  const draft = reply.match(/^\[(?:模拟|申请|仅审批) · 操作编号：(S[0-9a-f]{8})\] /);
   if (draft) {
     const status = plant.proposalState(draft[1]);
     if (status !== '待确认') {
@@ -28,9 +28,9 @@ export async function deliverReply(plant, reply, send, makePoll, quotedMessageId
     return;
   }
   if (!draft) return;
-  const [, id, action, unit] = draft;
+  const id=draft[1];
   try {
-    const title = (reply.startsWith('[模拟')?'模拟：':'审批申请：')+action+' '+unit+' 号机？（操作编号：'+id+'）';
+    const title = (reply.startsWith('[模拟')?'模拟：':'审批申请：')+plant.proposalLabel(id)+'？（操作编号：'+id+'）';
     const sent = await send(makePoll(title, ['确认操作','取消操作']));
     plant.bindPoll(sent.id._serialized, id);
     console.log(id, 'Poll sent.', sent.id._serialized);

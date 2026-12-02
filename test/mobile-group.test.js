@@ -29,6 +29,8 @@ test('手机与其他成员共用群内申请、修改和投票；账号别名�
     isAutomatic:transport.isAutomatic,sendRequestPoll:options=>transport.send(poll('选择',options))};
   const vote=(message,name,voter='91@c.us')=>handleGroupVote({voter,selectedOptions:[{name}]},message.id._serialized,ctx);
 
+  await handleIncoming(phone('short-command','开3号机'),ctx);
+  assert.match(sent.at(-1).pollName,/启动 3 号机/);
   await handleIncoming(phone('menu','@bot'),ctx);
   const menu=sent.at(-1);
   assert.equal(await vote(menu,'启动 2 号机','other@lid'),null);

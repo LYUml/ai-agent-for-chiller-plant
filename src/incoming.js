@@ -2,7 +2,7 @@ import {evaluateStart} from './hotel-icon/start-check.js';
 import {hasPlanRef,isHotelInput} from './hotel-icon/strategy.js';
 import {photoSetpoint} from './hotel-icon/photo.js';
 import {readInflux,readSite,readStartPoints} from './influx.js';
-import {addressedText,normalizeCommand,unitNumber,REQUEST_OPTIONS} from './mention.js';
+import {addressedText,normalizeCommand,towerRequest,unitNumber,REQUEST_OPTIONS} from './mention.js';
 import {modeRequest,MODES} from './plant.js';
 
 // Keep identifiers intact when a single reply both pauses and questions a proposal.
@@ -14,6 +14,7 @@ function pendingFollowup(text) {
 }
 
 function isDirectInput(text) {
+  if (towerRequest(text)) return true;
   if (/^(确认|拒绝|修改|改成|为什么|暂缓|先别|已经手动)/u.test(text)) return true;
   if (/^(收到|可以)(?:\s+S[0-9a-f]{8})?$|^(报告|report)$/iu.test(text)) return true;
   return /^(查询|状态|启动|开启|关闭|停止)\s*[1-4]\s*号机$/u.test(text);
@@ -91,6 +92,8 @@ export async function handleIncoming(m,{plant,group,selfIds=[],isAutomatic,actor
     }
     if(text===null && !q && !/[@＠]/u.test(body)){
       const command=normalizeCommand(body);
+      const tower=towerRequest(command);
+      if(tower?.from && !tower.revise) text=command;
       if(/^(启动|停止) [1-4] 号机$|^(申请|申請|发起申请|發起申請)$/u.test(command)) text=command;
     }
     if(text===null && clarify) text=await clarify(m,actor);
