@@ -91,12 +91,12 @@ test('无人选择时只提醒一次，已选择后不发超时提醒',()=>{
 test('已处理的模式改票只通知一次，允许新一轮修改',()=>{
   const p=createPlant();
   p.bindModePoll('first',0);
-  p.vote('first','自动批准','self');
-  assert.match(p.vote('first','完全权限','self'),/当前使用「自动批准」.*发送「改模式」/);
-  assert.equal(p.vote('first','完全权限','self'),null);
+  p.vote('first','自动批准','member');
+  assert.match(p.vote('first','完全权限','member'),/当前使用「自动批准」.*发送「改模式」/);
+  assert.equal(p.vote('first','完全权限','member'),null);
   assert.equal(p.setting().mode,'自动批准');
   p.bindModePoll('second',1);
-  p.vote('second','完全权限','self');
+  p.vote('second','完全权限','member');
   assert.equal(p.setting().mode,'完全权限');
 });
 

@@ -92,7 +92,7 @@ export function openHotelStrategies(db,{runtime,notify=false,now=()=>Math.floor(
     if(['批准','确认','拒绝'].includes(body)){
       if(role!=='approver') return '处理策略需要审批权限。';
       if(body!=='拒绝' && transition(row).label==='组合缺失，需核实') return '策略组合缺失，请先核实。';
-      const status=body==='拒绝'?'已拒绝':'已批准（未下发）';
+      const status=body==='拒绝'?'已拒绝':'已批准';
       db.prepare('INSERT OR IGNORE INTO icon_decisions VALUES(?,?,?,?)').run(row.id,status,actor,now());
       return title(row)+' '+db.prepare('SELECT status FROM icon_decisions WHERE plan=?').get(row.id).status;
     }

@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {createPlant} from '../src/plant.js';
 import {evaluateStart,startFields} from '../src/hotel-icon/start-check.js';
 import {handleIncoming} from '../src/incoming.js';
+import {deliverReply} from '../src/outbox.js';
+import {loadAccess} from '../src/access.js';
 import {resolvePlantReply} from '../src/influx.js';
 
 test('live status and reports use telemetry; approvals record a decision without execution',async()=>{
@@ -13,13 +15,8 @@ test('live status and reports use telemetry; approvals record a decision without
   assert.match(await resolvePlantReply(ask('查询 3 号机'),read),/real power 3/);
   assert.match(await resolvePlantReply(ask('报告'),read),/real power 2\nreal power 3/);
   const proposal=ask('开启二号机');
-  assert.match(ask('确认',proposal),/预检中/);
-  await plant.processStartChecks(idle);
-  assert.match(plant.pendingReplies()[0].body,/仅审批.*启动 2 号机/);
-  assert.match(ask('确认',proposal),/复核中/);
-  await plant.processStartChecks(idle);
-  assert.match(plant.pendingReplies().at(-1).body,/已登记启动意向.*未下发/);
-  assert.match(ask('确认',proposal),/联锁待核实/);
+  assert.match(ask('确认',proposal),/启动 2 号机申请已批准/);
+  assert.match(ask('确认',proposal),/当前状态：已批准/);
 });
 
 function idle(unit){
@@ -30,7 +27,7 @@ function idle(unit){
   })));
 }
 
-test('缺测、过期、刚停机、故障和手动模式均拦截',()=>{
+test('缺测、过期、刚停机、故障和手动模式均在点位检查中显示',()=>{
   const rows=idle(2);
   assert.equal(evaluateStart(2,rows).ok,true);
   assert.equal(evaluateStart(2,rows.slice(3)).ok,false);
@@ -42,35 +39,52 @@ test('缺测、过期、刚停机、故障和手动模式均拦截',()=>{
   }
 });
 
-test('群聊原句无需模型；投票时状态已变，阻断并可追问',async()=>{
-  const plant=createPlant(':memory:',new Set(),{live:true});
-  let reply;
-  await handleIncoming({type:'chat',from:'group',author:'member',mentionedIds:['99@lid'],
-    id:{_serialized:'msg'},body:'@99 开启二号机'},
-    {plant,group:'group',selfIds:['99@lid'],roleFor:()=> 'approver',aiEnabled:true,deliver:r=>{reply=r;}});
-  const id=reply.match(/S[0-9a-f]{8}/)[0];
-  await plant.processStartChecks(idle);
-  plant.bindPoll('poll',id);
-  assert.match(plant.vote('poll','确认','member'),/复核中/);
-  await plant.processStartChecks(unit=>{
-    const readings=idle(unit);
-    readings[0]._value=1;
-    return readings;
-  });
-  assert.equal(plant.proposalState(id),'预检拦截');
-  assert.match(plant.handle({id:'why',text:'为什么 '+id}),/运行反馈与功率不一致/);
-});
-
-test('读取失败时自动策略也无权放行；取消中的申请不会被异步结果覆盖',async()=>{
-  const plant=createPlant(':memory:',new Set(),{live:true});
-  plant.handle({id:'mode',text:'改到自动批准',role:'approver'});
-  plant.submitStrategy({id:'test',action:'启动',unit:2,reason:'test',expiresAt:new Date(Date.now()+60000).toISOString()});
-  await plant.processStartChecks(()=>{throw Error('offline');});
-  assert.match(plant.pendingReplies().at(-1).body,/预检拦截/);
-  const prompt=plant.handle({id:'start',text:'启动 3 号机',role:'approver'});
-  await plant.processStartChecks(unit=>{
-    plant.handle({id:'cancel',text:'拒绝',quoted:prompt,role:'approver'});
-    return idle(unit);
-  });
-  assert.equal(plant.proposalState(prompt.match(/S[0-9a-f]{8}/)[0]),'已取消');
+test('多账号群直接申请、原生提及、文字点名和修改都回审批票',async()=>{
+  const access=loadAccess({});
+  const plant=createPlant(':memory:',access.secondApproval,{live:true});
+  const sent=[];
+  function sendGroup(body){
+    const message={body,fromMe:true,id:{_serialized:'reply-'+sent.length}};
+    if(typeof body==='object') message.pollName=body.title;
+    sent.push(message);
+    plant.rememberOutgoing(message.id._serialized);
+    return message;
+  }
+  const poll=(title,choices)=>({title,choices});
+  const deliver=body=>deliverReply(plant,body,sendGroup,poll);
+  const context={plant,group:'group',selfIds:['99@lid'],roleFor:access.roleFor,aiEnabled:true,deliver,sendGroup,
+    sendRequestPoll:choices=>sendGroup(poll('选择',choices))};
+  let seq=0;
+  const ask=(body,extra={})=>handleIncoming({type:'chat',from:'group',author:'a',id:{_serialized:String(++seq)},body,...extra},context);
+  for(const extra of [{fromMe:true},{author:'99@lid'},{from:'elsewhere'},{author:null},{isForwarded:true},{mentionedIds:['11@lid']}]){
+    await ask('@bot 开启二号机',extra);
+  }
+  assert.equal(sent.length,0);
+  for(const [body,extra] of [['发起申请',{}],['@99',{mentionedIds:['99@lid']}],['@bot',{}]]){
+    const count=sent.length;
+    const id={_serialized:'menu-'+count};
+    await ask(body,{...extra,id});
+    await ask(body,{...extra,id});
+    assert.equal(sent.length,count+1);
+  }
+  const menu=sent.at(-1);
+  assert.ok(menu.body.choices.includes('启动 2 号机'));
+  assert.equal(plant.vote(menu.id._serialized,'启动 2 号机','b'),null);
+  const draft=plant.vote(menu.id._serialized,'启动 2 号机','a');
+  assert.equal(plant.vote(menu.id._serialized,'启动 2 号机','a'),null);
+  await deliver(draft);
+  assert.deepEqual(sent.at(-1).body.choices,['确认操作','取消操作']);
+  for(const [body,extra] of [['申请开启二号机',{}],['@99 開啟二號機',{mentionedIds:['99@lid']}],['@bot 开启二号机',{}]]){
+    const count=sent.length;
+    await ask(body,extra);
+    assert.equal(sent.length,count+2);
+    assert.match(sent.at(-1).pollName,/启动 2 号机/);
+  }
+  const original=sent.at(-1);
+  await ask('改成三号机',{author:'b',hasQuotedMsg:true,getQuotedMessage:async()=>original});
+  const revision=sent.at(-1);
+  assert.match(revision.pollName,/启动 3 号机/);
+  assert.match(plant.vote(original.id._serialized,'确认','a'),/已替换/);
+  assert.match(plant.vote(revision.id._serialized,'确认','b'),/启动 3 号机申请已批准/);
+  assert.equal(plant.vote(revision.id._serialized,'确认','a'),null);
 });

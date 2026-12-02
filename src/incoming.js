@@ -1,8 +1,8 @@
-import {normalizeStart} from './hotel-icon/start-check.js';
+import {evaluateStart} from './hotel-icon/start-check.js';
 import {hasPlanRef,isHotelInput} from './hotel-icon/strategy.js';
 import {photoSetpoint} from './hotel-icon/photo.js';
-import {readInflux,readSite} from './influx.js';
-import {addressedText} from './mention.js';
+import {readInflux,readSite,readStartPoints} from './influx.js';
+import {addressedText,normalizeCommand} from './mention.js';
 import {modeRequest} from './plant.js';
 
 // Keep identifiers intact when a single reply both pauses and questions a proposal.
@@ -19,24 +19,22 @@ function isDirectInput(text) {
   return /^(查询|状态|启动|开启|关闭|停止)\s*[23]\s*号机$/u.test(text);
 }
 
-export async function handleIncoming(m,{plant,group,solo,selfIds,operators,actorFor,roleFor,aiEnabled,clarify,interpret,sendGroup,deliver,sendModePoll,isOutgoing}){
+export async function handleIncoming(m,{plant,group,selfIds,actorFor,roleFor,aiEnabled,clarify,interpret,sendGroup,deliver,sendModePoll,sendRequestPoll}){
   if(!plant || !['chat','image'].includes(m.type)) return;
-  if(solo){
-    if(!m.fromMe || (m.id.remote!==group && m.to!==group) || await isOutgoing?.(m.id._serialized)) return;
-  }else if(m.fromMe || m.from!==group) return;
+  if(m.fromMe || m.from!==group || !m.author || m.isForwarded) return;
   try{
     const mentioned=m.mentionedIds ?? [];
-    const nativeAddress=addressedText(m.body,mentioned,selfIds ?? []);
     const body=(m.body??'').trim();
-    const prefix=solo && body.match(/^(?:[/／]test|[@＠]bot)(?=$|[\s:：,，])[\s:：,，]*/iu);
-    if(solo && nativeAddress===null && (mentioned.length || (/^[@＠]/u.test(body) && !prefix))) return;
-    const explicitlyCalled=solo && (Boolean(prefix) || nativeAddress!==null);
-    let text=nativeAddress;
-    if(solo && text===null) text=prefix ? body.slice(prefix[0].length) : body;
-    const actor=solo?'self':((await actorFor?.(m.author))??m.author);
-    const role=solo?'approver':roleFor?roleFor(actor):operators.has(actor)?'operator':'viewer';
+    const nativeAddress=addressedText(body,mentioned,selfIds ?? []);
+    if(mentioned.length && nativeAddress===null) return;
+    const prefix=body.match(/^[@＠]bot(?=$|[\s:：,，]|\p{Script=Han})[\s:：,，]*/iu);
+    let text=nativeAddress ?? (prefix?body.slice(prefix[0].length):null);
+    const explicitlyCalled=text!==null;
+    const actor=(await actorFor?.(m.author))??m.author;
+    if(selfIds?.includes(m.author) || selfIds?.includes(actor)) return;
+    const role=roleFor?.(actor)??'approver';
     if(m.type==='image'){
-      if(m.isForwarded || !actor || role==='viewer' || !m.hasQuotedMsg || (mentioned.length && nativeAddress===null)) return;
+      if(role==='viewer' || !m.hasQuotedMsg) return;
       const quote=await m.getQuotedMessage();
       if(!quote?.fromMe || !quote.id?._serialized || !plant.isOutgoing(quote.id?._serialized) || !hasPlanRef(quote.body??'')) return;
       let value;
@@ -47,8 +45,7 @@ export async function handleIncoming(m,{plant,group,solo,selfIds,operators,actor
       return;
     }
     const choice=(text ?? body).trim().replace(/[。！!]+$/u,'');
-    if(actor && !m.isForwarded && (!mentioned.length || nativeAddress!==null) &&
-       /^(?:查(?:看|询|詢)?[状狀][态態]|申请启动|申請啟動|启动|啟動|开机|開機|取消)$/u.test(choice)){
+    if(/^(?:查(?:看|询|詢)?[状狀][态態]|申请启动|申請啟動|启动|啟動|开机|開機|取消)$/u.test(choice)){
       const reply=plant.handle({id:m.id._serialized,actor,role,text:choice,intentChoice:true,
         quotedRequest:m.hasQuotedMsg?(await m.getQuotedMessage())?.id?._serialized:undefined});
       if(reply) await deliver(reply);
@@ -65,14 +62,30 @@ export async function handleIncoming(m,{plant,group,solo,selfIds,operators,actor
       return;
     }
     const q=m.hasQuotedMsg?await m.getQuotedMessage():null;
-    if(text===null && !m.isForwarded && !mentioned.length && !/[@＠]/u.test(body) &&
+    if(text===null && !/[@＠]/u.test(body) &&
        q?.fromMe && q.id?._serialized && plant.isOutgoing(q.id._serialized) &&
        (/操作编号[：:]\s*S[0-9a-f]{8}\b/iu.test(q.pollName || q.body || '') || hasPlanRef(q.body||''))){
       text=body;
     }
+    if(text===null && !q && !/[@＠]/u.test(body)){
+      const command=normalizeCommand(body);
+      if(/^(启动|停止) [23] 号机$|^(申请|申請|发起申请|發起申請)$/u.test(command)) text=command;
+    }
     if(text===null && clarify) text=await clarify(m);
     if(text===null) return;
-    if(!text){await sendGroup('请告诉我想查询的设备或要处理的操作。');return;}
+    if(!text || /^(申请|申請|发起申请|發起申請)$/.test(text)){
+      await plant.offerRequestMenu(m.id._serialized,actor,sendRequestPoll);
+      return;
+    }
+    const check=text.match(/^(?:检查|檢查)\s*([23二三])\s*[号號][机機]$/u);
+    if(check){
+      const unit='二2'.includes(check[1])?2:3;
+      let result;
+      try{result=evaluateStart(unit,await readStartPoints(unit)).summary;}
+      catch{result='暂时无法读取现场点位。';}
+      await sendGroup(result);
+      return;
+    }
     const site=text.trim().match(/^(?:现场点位|現場點位|(?:查(?:询|詢)?|状态|狀態)\s*(?:WCC\s*([1-4])|([14])\s*[号號][机機]))$/iu);
     if(site){await sendGroup(await readSite(Number(site[1]??site[2])||undefined));return;}
     const telemetry=text.trim().match(/^(?:查(?:询|詢)?\s*)?influxdb\s*([23])\s*[号號][机機]$/iu);
@@ -85,31 +98,16 @@ export async function handleIncoming(m,{plant,group,solo,selfIds,operators,actor
     }
     const planQuote=q?.fromMe && q.id?._serialized && plant.isOutgoing(q.id._serialized)?q.body??'':'';
     if(plant.hotelEnabled && isHotelInput(text,planQuote)){
-      if(m.isForwarded) return;
       const reply=plant.handle({id:m.id._serialized,text,quoted:planQuote,actor,role});
       if(reply) await deliver(reply);
       return;
     }
-    text=normalizeStart(pendingFollowup(text));
+    text=normalizeCommand(pendingFollowup(text));
     const request=modeRequest(text);
-    // In self-test mode the operator and the bot share an account.
-    // Message ownership alone gives no indication who the operator is addressing.
-    if(solo && !explicitlyCalled && !request){
-      const quotedProposal=q?.fromMe && /S[0-9a-f]{8}\b/iu.test(q.pollName || q.body || '');
-      const social=/^(?:哈+|呵呵+|谢谢|謝謝|多谢|多謝|thanks|lol|[\p{Extended_Pictographic}\p{Emoji_Modifier}\uFE0F\u200D])+[！!。.～~\s]*$/iu;
-      const plantTopic=/(?:冷[站机機冻凍卻却]|[号號][机機]|[机機][组組]|[加開开停轉转][机機]|水[温溫泵塔]|[负負]荷|策略|[审審]批|运行报告|運行報告|(?:WCC|CH|CT|PCHWP|CWP)[-\s]*\d|S[0-9a-f]{8}\b)/iu;
-      if(social.test(text)) return;
-      if(!quotedProposal && !plantTopic.test(text) && !/^(?:报告|report|strategy(?: [23])?)$/iu.test(text)) return;
-    }
     console.log('收到测试群消息',m.id._serialized,'发送人',m.author);
     if(request==='pick'){
       if(role!=='approver'){await deliver('修改策略模式需要审批权限。');return;}
       await sendModePoll();
-      return;
-    }
-    if(solo && /^strategy(?: [23])?$/.test(text)){
-      const result=plant.strategy(Number(text.split(' ')[1]||2),m.id._serialized);
-      if(result) await deliver(result);
       return;
     }
     const originalText=text;
@@ -118,7 +116,7 @@ export async function handleIncoming(m,{plant,group,solo,selfIds,operators,actor
         text=await interpret(text);
       } catch (error) {
         console.error('意图识别失败',error.message);
-        if(!solo || explicitlyCalled) await sendGroup('暂时无法理解这条请求。可以使用明确指令，例如「查询 2 号机」。');
+        await sendGroup('暂时无法理解这条请求。可以使用明确指令，例如「查询 2 号机」。');
         return;
       }
       if(!text){

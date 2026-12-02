@@ -34,7 +34,7 @@ test('重启后，同一人可用旧投票确认此前要求独立审批的申�
   const plant=createPlant(path,loadAccess({}).secondApproval,{live:true});
   assert.doesNotMatch(plant.pendingReplies()[0].body,/另一位/);
   assert.equal(plant.proposalState(op),'待确认');
-  assert.match(plant.vote('poll','确认','member','approver'),/已批准.*未下发/);
+  assert.match(plant.vote('poll','确认','member','approver'),/申请已批准/);
   assert.equal(plant.vote('poll','确认','member','approver'),null);
 });
 
@@ -71,8 +71,8 @@ test('实际群聊入口回放、现场证据、审批、提醒、增量读取�
   assert.match(await ask('策略进度',record),/WCC1 水温：现场报称 7°C/);
   assert.match(await ask('已启动 WCC1',record),/已记录/);
   assert.match(await ask('确认',record,'viewer'),/权限/);
-  assert.match(await ask('批准',record),/已批准（未下发）/);
-  assert.match(await ask('拒绝',record),/已批准（未下发）/);
+  assert.match(await ask('批准',record),/已批准/);
+  assert.match(await ask('拒绝',record),/已批准/);
   plant=open();
   assert.match(await ask('换好了吗',record),/启动 WCC1：现场已报.*\n停止 WCC4：现场未报/);
   const next={...row,ts:++now,actual_on:row.recommended_on};

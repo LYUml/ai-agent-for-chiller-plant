@@ -30,13 +30,19 @@ npm run hotel -- replay 历史策略 2026-11-07 11:02
 
 `H…` 标识一条不可变的 Hotel ICON 推荐。超过一小时、或有更新策略后，旧建议仅供回放。群成员可分别记录设备反馈和审批结果。审批不向现场设备发令。原有 `S…` 单机申请沿用原审批和投票策略。
 
-### 单机启动的只读检查
+### 多账号群的申请与投票
 
-群内提及助手发送 `开启二号机` 或 `启动 3 号机`。助手先检查最近一小时的运行反馈、功率、自动模式、CE 和两路 TFALM。仅在检查通过后提供确认投票。文字或投票确认后重读现场数据。改机号会触发新机组的预检。自动模式下的单机启动策略也要通过登记前的检查。
+机器人使用自己的 WhatsApp 账号。已配置群里的其他成员默认都有审批权限。一个人可以发起、修改和确认同一份申请。只处理群成员发出的消息和投票。
 
-本项目沿用交接代码的 10 kW 功率判断线、20 分钟最短停机时间及数据中断阈值。运行反馈与功率都需要覆盖至少 20 分钟的停机样本。缺测、过期、序列冲突、运行中、故障或手动模式均拦截本次申请。检查结果和点位时间随操作编号写入群数据库，引用回执问「为什么」可查看最近一次检查。样本之间的状态变化仍可能漏检。
+| 群成员发的消息 | 机器人回复 |
+| --- | --- |
+| 单独发送 `@bot`、原生提及机器人或发送 `发起申请` | 给发起人一张五分钟有效的选择票。选择启停后生成审批票 |
+| `@bot 开启二号机`、`申请开启二号机`、`停止三号机` | 立即回复带编号的申请和「确认操作／取消操作」投票，十分钟有效 |
+| 引用申请或投票回复 `改成三号机` | 旧申请失效，发出新申请和新投票。修改人可以自己确认 |
+| `@bot 检查二号机` | 单独查看运行、功率、自动模式、故障反馈和采样时间 |
+| `@bot 查询 2 号机` 或 `@bot 报告` | 直接返回查询结果 |
 
-检查通过且确认后，单机申请记为「已登记启动意向（联锁待核实）」。水流、泵阀联锁和检修锁定仍须由现场或 BMS 核实。整个流程只读现场数据。Hotel ICON 整组策略审批单独记录建议的接受或拒绝。
+检查点位与审批分开。读数缺失或有分歧时，群聊仍能登记审批结果。设备连接只读。审批票每张只处理一次。
 
 ### 更新分析数据
 
@@ -91,28 +97,13 @@ Separate account IDs with commas. To re-enable independent approval, set
 `SECOND_APPROVAL_ACTIONS` to `start`, `stop` or `start,stop`. While enabled,
 protected requests require an approver who neither submitted nor edited them.
 
-## Try the three interactions
+## Other group interactions
 
-The Chinese examples below are literal inputs.
+An unaddressed, indirect request can trigger a five-minute “需要助手处理 / 不用” poll. Only the original sender can accept this poll. For `@bot 处理一下 2 号机`, that sender can reply `查状态`, `申请启动`, or `取消` within five minutes.
 
-| Group interaction | How it works |
-| --- | --- |
-| Single-account demo | Type `@bot 查询 2 号机`, or use a supported shortcut directly. Idle chatter and messages addressed to another person stay quiet. |
-| Field group, new request | Select the bot through the WhatsApp member picker. An unmentioned standard query, start, stop, or report request can trigger a five-minute “需要助手处理 / 不用” poll. With AI enabled, polite wording can also be recognized. |
-| Field group, follow-up | Reply directly to a recorded bot proposal or its approval poll to ask why, revise the target, or confirm. Roles and the original approval requirements still apply. |
-| Unclear intent | Send `@bot 处理一下 2 号机` in the demo, or use a native mention in the field group. The same sender can reply `查状态`, `申请启动`, or `取消` within five minutes. |
+Reply to a proposal with `为什么`, `暂缓`, `拒绝`, or `确认`. To confirm without quoting, use `@bot 确认 Sxxxxxxxx` with the operation ID.
 
-Only the original sender can accept the intervention poll. Acceptance resumes the request with their role. A start or stop still creates a separate approval proposal. A vote for “不用” quietly closes the question.
-
-[View the chiller plant research workflow](docs/design/chiller-plant-research-workflow.png) · [Editable draw.io source](docs/design/chiller-plant-research-workflow.drawio)
-
-| Interaction | What to do | Expected result |
-| --- | --- | --- |
-| Issue a command | Send `启动 2 号机` (start unit 2). Quote the bot's proposal and reply `确认` (confirm). | The bot creates a pending operation, then reports the simulated result after confirmation. |
-| Review a strategy | With unit 2 stopped, type `strategy` in the **running process terminal**. In WhatsApp, quote the proposal and ask `为什么` (why), then quote the proposal again and send `改成 3 号机` (change to unit 3). | The bot explains the recorded rationale and issues a replacement proposal. Quote the replacement to confirm it. |
-| Query the plant | Send `查询 2 号机` (check unit 2) or `报告` (report). | A unit query returns its simulated state and sample time. A report returns both unit states and the cumulative command count. |
-
-Use `暂缓` to hold a proposal or `拒绝` to reject it. To confirm without quoting, send `确认 Sxxxxxxxx`, replacing the placeholder with the operation ID from the bot. To stop a running unit, send a command such as `停止 2 号机` and confirm the resulting proposal.
+[View the research workflow](docs/design/chiller-plant-research-workflow.png) · [Editable draw.io source](docs/design/chiller-plant-research-workflow.drawio)
 
 ## Project modules
 
@@ -129,7 +120,7 @@ Use `暂缓` to hold a proposal or `拒绝` to reject it. To confirm without quo
 
 ## Persistence and integration scope
 
-Group mode persists simulated plant records in a per-group SQLite database under `data/`. The WhatsApp session persists under `.wwebjs_auth/`. Session and database paths resolve from the project location. A sender can answer a pending clarification within five minutes even after a restart. Restart the process after a disconnect. Poll decisions and their outgoing acknowledgements are stored together so an interrupted acknowledgement can be retried. A crash after delivery but before acknowledgement bookkeeping can repeat a receipt. Command execution is deduplicated by operation. Offline chat messages are not replayed.
+Group mode persists proposal and approval records in a per-group SQLite database under `data/`. The WhatsApp session persists under `.wwebjs_auth/`. Session and database paths resolve from the project location. A sender can answer a pending clarification within five minutes even after a restart. Restart the process after a disconnect. Poll decisions and their outgoing acknowledgements are stored together so an interrupted acknowledgement can be retried. A crash after delivery but before acknowledgement bookkeeping can repeat a receipt. Command execution is deduplicated by operation. Offline chat messages are not replayed.
 
 The simulator updates its own telemetry when it accepts a command. Live equipment control is a future integration point.
 
@@ -137,21 +128,9 @@ The simulator updates its own telemetry when it accepts a command. Live equipmen
 
 The WhatsApp adapter uses the client, local authentication, and message events from [whatsapp-web.js](https://github.com/pedroslopez/whatsapp-web.js). The approval flow draws on [LangGraph's human-review examples](https://docs.langchain.com/oss/python/langgraph/interrupts) and stores pending operations directly in SQLite.
 
-## Single-account confirmation test
-
-In single-account mode, type `@bot 查询 2 号机` to address the bot explicitly.
-
-Run `WA_SELF_TEST=1 TEST_GROUP_NAME=aafcp-testing WA_SHOW_BROWSER=1 npm start`.
-From the linked account, send `启动 2 号机` in the test group. Select
-`确认操作` (confirm) or `取消操作` (cancel) on the poll. New proposals
-expire after ten minutes. The demo reads current poll selections roughly
-every five seconds and processes each poll once. Withdrawing a selection
-after the bot has processed it does not reverse the outcome. To confirm
-by text, send `确认 Sxxxxxxxx` with the actual operation ID.
-
 ## Strategy approval modes
 
-Send `改模式` or `改权限` to open the mode picker, `改到自动批准` to select a mode directly, or `当前模式` to check it. The default is **手动批准** (confirm each proposal). **自动批准** automatically approves the demo rule for starting unit 2. **完全权限** automatically approves supported simulated strategies. Each change applies to future strategies in that group. An unanswered mode picker closes after ten minutes.
+Mention the bot and send `改模式` or `改权限` to open the mode picker, `改到自动批准` to select a mode directly, or `当前模式` to check it. The default is **手动批准** (confirm each proposal). **自动批准** automatically approves the demo rule for starting unit 2. **完全权限** automatically approves supported simulated strategies. Each change applies to future strategies in that group. An unanswered mode picker closes after ten minutes.
 
 ## Development resources
 
