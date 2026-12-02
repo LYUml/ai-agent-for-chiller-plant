@@ -113,3 +113,16 @@ test('提醒设置按群和类型保存，关闭时清理待发消息',async t=>
   assert.equal(rest.length,1);
   assert.match(rest[0],/CHW-ADV-/);
 });
+
+test('参考值与建议相同时仍按四行水温模板核实现场设定',t=>{
+  const {add,sent,ts}=fixture(t);
+  add({recommended_on:['WCC2'],field_chws_sp_source:'fallback',
+    field_chws_sp_c:8.5,recommended_chws_sp_c:8.5},Date.parse('2026-12-03T07:51:57+08:00')/1000-ts);
+  const [id,...lines]=sent().find(body=>body.includes('CHW-ADV-')).split('\n');
+  assert.match(id,/^\[编号\] CHW-ADV-\d{6}-\d{4}$/);
+  assert.deepEqual(lines,[
+    '[建议] WCC2 冷冻水供水设定 参考值 8.5°C → 建议 8.5°C',
+    '[依据] Hotel ICON 水温策略 2026-12-03 07:51:57 HKT 现场设定待核实',
+    '[反馈] 请核对各机设定，完成后回复机号和实际值'
+  ]);
+});

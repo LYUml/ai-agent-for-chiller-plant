@@ -45,12 +45,12 @@ export function adviceFor(row,topic){
   const fieldLabel=estimated?'参考值':'现场记录';
   const pending=deferred(row),needed=valid && temp(value) && !pending && (!same(value,field) || estimated);
   const feedback=pending?'转机期间暂缓调温，等待下一次建议。':!valid||!temp(value)?'缺少有效机组或温度，请先核对。':
-    needed?'请核对各机设定，完成后回复机号和实际值，如「'+row.recommended_on[0]+' 已改 '+value+'」，或引用本条发仪表照片。':
+    needed?'请核对各机设定，完成后回复机号和实际值':
     '设定一致，无需更改或回复。';
   return {signature:target+':'+value,needed,
     conflict:row.field_chws_sp_source==='configured_point' && temp(field) && !same(field,value),
-    advice:target+' 冷冻水供水设定 · '+fieldLabel+' '+number(field,'°C')+' → 建议 '+number(value,'°C'),
-    basis:'Hotel ICON 水温策略 · '+time+(estimated?' · 现场设定待核实':''),feedback};
+    advice:target+' 冷冻水供水设定 '+fieldLabel+' '+number(field,'°C')+' → 建议 '+number(value,'°C'),
+    basis:'Hotel ICON 水温策略 '+time+(estimated?' 现场设定待核实':''),feedback};
 }
 
 export function openAdvice(db,cards,now,defaultEnabled){
