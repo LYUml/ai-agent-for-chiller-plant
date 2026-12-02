@@ -12,7 +12,7 @@ export function addressedText(body, mentionedIds, selfIds) {
 export const REQUEST_OPTIONS=[1,2,3,4].flatMap(unit=>['启动 '+unit+' 号机','停止 '+unit+' 号机']).concat('报告');
 
 export function unitNumber(label){
-  return Number(label) || '一二三四'.indexOf(label)+1;
+  return Number(label) || '一二三四五六'.indexOf(label)+1;
 }
 
 // Match a complete single-device request so negations and reports of completed
@@ -29,29 +29,49 @@ export function normalizeCommand(text){
   return verb+' '+unitNumber(match[2]??match[3])+' 号机';
 }
 
-const towerName='(?:CT|冷却塔|冷卻塔|散热塔|散熱塔|水塔)';
-const towerId=new RegExp(`^(?:${towerName}[-\\s]*([1-4一二三四])|([1-4一二三四])\\s*[号號]\\s*${towerName})$`, 'iu');
-const towerMarker=new RegExp(towerName+'(?=[-\\s]*[0-9一二三四])|[号號]\\s*'+towerName,'iu');
-const transfer=/(?:切[换換]|[转轉][换換]?|[换換])(?:去|到|至|成|为|為)?|→|->|=>/u;
+const equipment={
+  CT:{name:'冷却塔',aliases:'CT|冷[却卻]塔|散[热熱]塔|水塔',max:4},
+  CWP:{name:'冷却水泵',aliases:'CWP|冷[却卻]水泵',max:6,groupEnd:4},
+  PCHWP:{name:'一次冷冻水泵',aliases:'PCHWP|一次冷[冻凍]水泵',max:6,groupEnd:4},
+  SCHWP:{name:'二次冷冻水泵',aliases:'SCHWP|二次冷[冻凍]水泵',max:6,groupEnd:3}
+};
+const devices=Object.entries(equipment).map(([kind,{aliases,max}])=>{
+  const name='(?:'+aliases+')';
+  return {kind,max,
+    marker:new RegExp(name+'(?=[-\\s]*[0-9一二三四五六])|[号號]\\s*'+name,'iu'),
+    id:new RegExp(`^(?:${name}[-\\s]*([1-6一二三四五六])|([1-6一二三四五六])\\s*[号號]\\s*${name})$`,'iu')
+  };
+});
+const transfer=/(?:切[换換]?|[转轉][换換]?|[换換])(?:去|到|至|成|为|為)?|→|->|=>|\bto\b/iu;
+const edit=/^(?:修改[为為]|改[成为為]?|[换換]成)/u;
 
-function towerNumber(text){
-  const match=towerId.exec(text.trim());
-  return match?unitNumber(match[1]??match[2]):null;
+export function switchLabel({kind,origin,target}){
+  const {name,groupEnd}=equipment[kind];
+  const cross=groupEnd && (origin<=groupEnd)!==(target<=groupEnd);
+  return `切换${name} ${kind}${origin} → ${kind}${target}`+(cross?'（跨组）':'');
 }
 
-export function towerRequest(text){
+export function switchRequest(text){
   const phrase=text.normalize('NFKC').trim().replace(polite,'').replace(/[。！!.]+$/u,'');
-  if(!towerMarker.test(phrase)) return null;
-  const edit=/^(?:修改[为為]|改[成为為]|[换換]成)/u;
+  const matches=devices.filter(d=>d.marker.test(phrase));
+  if(!matches.length) return null;
+  if(matches.length>1) return {error:'转出和转入设备类型不同，请核对设备缩写。'};
+  const {id,kind,max}=matches[0];
   const revise=edit.test(phrase);
   const parts=phrase.replace(edit,'').trim().replace(/^(?:把|将|將|从|從)/u,'').split(transfer);
-  if(revise && parts.length===1 && towerNumber(parts[0])){
-    return {revise,to:towerNumber(parts[0])};
+  function parse(value){
+    const match=id.exec(value.trim());
+    return match?unitNumber(match[1]??match[2]):null;
   }
-  if(parts.length===2){
-    const from=towerNumber(parts[0]);
-    const to=towerNumber(parts[1]);
-    if(from && to) return {revise,from,to};
+  const first=parse(parts[0]);
+  if(first && first<=max){
+    if(revise && parts.length===1) return {revise,kind,to:first};
+    if(parts.length===2){
+      const target=parts[1].trim();
+      const to=/^[1-6一二三四五六]$/u.test(target)?unitNumber(target):parse(target);
+      if(to && to<=max) return {revise,kind,from:first,to};
+    }
   }
-  return {error:'请明确转出塔和转入塔，例如「CT1 转 CT2」。可选 CT1–CT4。'};
+  const noun=kind==='CT'?'塔':'泵';
+  return {error:`请明确转出${noun}和转入${noun}，例如「${kind}1 转 ${kind}2」。可选 ${kind}1–${kind}${max}。`};
 }

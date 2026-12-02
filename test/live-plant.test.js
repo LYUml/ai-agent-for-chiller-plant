@@ -118,17 +118,7 @@ test('原生提及加开一号机直接生成 WhatsApp 单选审批票，可改�
 });
 
 test('ct1转ct2 是一张有方向的冷却塔审批票，修改和确认都保留塔号',async()=>{
-  const {default:wa}=await import('whatsapp-web.js');
-  const plant=createPlant(':memory:',new Set(),{live:true});
-  const sent=[];
-  const send=content=>{
-    const message={id:{_serialized:'out-'+sent.length},fromMe:true,content,pollName:content.pollName};
-    plant.rememberOutgoing(message.id._serialized);
-    sent.push(message);
-    return message;
-  };
-  const ctx={group:'g',plant,selfIds:['99@lid'],aiEnabled:true,
-    deliver:body=>deliverReply(plant,body,send,(title,choices)=>new wa.Poll(title,choices))};
+  const {plant,ctx,sent}=await switchGroup();
   const message={type:'chat',from:'g',author:'member',mentionedIds:['99@lid'],id:{_serialized:'switch'},body:'@99 ct1转ct2'};
   await handleIncoming(message,ctx);
   await handleIncoming(message,ctx);
@@ -153,4 +143,52 @@ test('ct1转ct2 是一张有方向的冷却塔审批票，修改和确认都保�
   await handleIncoming({...message,body:'麻煩將ＣＴ２切換到 CT-1',mentionedIds:[],id:{_serialized:'reverse'}},ctx);
   assert.match(sent.at(-1).pollName,/CT2 → CT1/);
   assert.match(plant.vote(sent.at(-1).id._serialized,'拒绝','member'),/已拒绝/);
+});
+
+async function switchGroup(){
+  const {default:wa}=await import('whatsapp-web.js');
+  const plant=createPlant(':memory:',new Set(),{live:true});
+  const sent=[];
+  const send=content=>{
+    const message={id:{_serialized:'out-'+sent.length},fromMe:true,content,pollName:content.pollName};
+    plant.rememberOutgoing(message.id._serialized);
+    sent.push(message);
+    return message;
+  };
+  const ctx={group:'g',plant,selfIds:['99@lid'],aiEnabled:true,
+    deliver:body=>deliverReply(plant,body,send,(title,choices)=>new wa.Poll(title,choices))};
+  return {plant,ctx,sent};
+}
+
+test('三类水泵均可直接出票；引用改目标或整条切换只保留新票',async()=>{
+  const {plant,ctx,sent}=await switchGroup();
+  let sequence=0;
+  const ask=async(body,quote,extra={})=>{
+    const count=sent.length;
+    await handleIncoming({type:'chat',from:'g',author:'member',id:{_serialized:'m'+sequence++},body,
+      hasQuotedMsg:Boolean(quote),getQuotedMessage:async()=>quote,...extra},ctx);
+    assert.ok(sent.length>count);
+    return sent.at(-1);
+  };
+  const first=await ask('cwp1转cwp2');
+  assert.match(first.pollName,/冷却水泵 CWP1 → CWP2/);
+  assert.deepEqual(first.content.pollOptions.map(p=>p.name),['确认操作','取消操作']);
+  const second=await ask('CWP1转3',first);
+  assert.match(second.pollName,/CWP1 → CWP3/);
+  assert.match(plant.vote(first.id._serialized,'确认','member'),/已替换/);
+  const third=await ask('改成 CWP6',second);
+  assert.match(third.pollName,/CWP1 → CWP6（跨组）/);
+  assert.match(plant.vote(second.id._serialized,'确认','member'),/已替换/);
+  assert.match((await ask('取消',third)).content,/已拒绝/);
+  const primary=await ask('@99 PCHWP-5切換至PCHWP6',null,{mentionedIds:['99@lid']});
+  assert.match(primary.pollName,/一次冷冻水泵 PCHWP5 → PCHWP6/);
+  assert.match((await ask('確認。',primary)).content,/申请已批准/);
+  const secondary=await ask('SCHWP6转5',null,{fromMe:true,to:'g',author:undefined});
+  assert.match(secondary.pollName,/二次冷冻水泵 SCHWP6 → SCHWP5/);
+  assert.match(plant.vote(secondary.id._serialized,'确认','99@lid'),/申请已批准/);
+  assert.equal(plant.vote(secondary.id._serialized,'确认','99@lid'),null);
+  assert.match((await ask('二次冷凍水泵三轉二次冷凍水泵四')).pollName,/SCHWP3 → SCHWP4（跨组）/);
+  for(const body of ['CWP1转PCHWP2','CT1转CWP2','CWP1转1','CWP1转7','不要CWP1转2','已从CWP1转2','CWP1转2？']){
+    assert.equal(typeof (await ask('@bot '+body)).content,'string');
+  }
 });

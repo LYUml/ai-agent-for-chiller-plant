@@ -2,7 +2,7 @@ import {evaluateStart} from './hotel-icon/start-check.js';
 import {hasPlanRef,isHotelInput} from './hotel-icon/strategy.js';
 import {photoSetpoint} from './hotel-icon/photo.js';
 import {readInflux,readSite,readStartPoints} from './influx.js';
-import {addressedText,normalizeCommand,towerRequest,unitNumber,REQUEST_OPTIONS} from './mention.js';
+import {addressedText,normalizeCommand,switchRequest,unitNumber,REQUEST_OPTIONS} from './mention.js';
 import {modeRequest,MODES} from './plant.js';
 
 // Keep identifiers intact when a single reply both pauses and questions a proposal.
@@ -14,7 +14,7 @@ function pendingFollowup(text) {
 }
 
 function isDirectInput(text) {
-  if (towerRequest(text)) return true;
+  if (switchRequest(text)) return true;
   if (/^(确认|拒绝|修改|改成|为什么|暂缓|先别|已经手动)/u.test(text)) return true;
   if (/^(收到|可以)(?:\s+S[0-9a-f]{8})?$|^(报告|report)$/iu.test(text)) return true;
   return /^(查询|状态|启动|开启|关闭|停止)\s*[1-4]\s*号机$/u.test(text);
@@ -67,10 +67,14 @@ export async function handleIncoming(m,{plant,group,selfIds=[],isAutomatic,actor
       if(reply) await deliver(reply);
       return;
     }
+    const q=m.hasQuotedMsg?await m.getQuotedMessage():null;
+    const fromBot=q?.fromMe && q.id?._serialized && plant.isOutgoing(q.id._serialized);
+    const proposalQuote=fromBot &&
+      /操作编号[：:]\s*S[0-9a-f]{8}\b/iu.test(q.pollName || q.body || '');
     const choice=(text ?? body).trim().replace(/[。！!]+$/u,'');
-    if(/^(?:查(?:看|询|詢)?[状狀][态態]|申请启动|申請啟動|启动|啟動|开机|開機|取消)$/u.test(choice)){
+    if(!proposalQuote && /^(?:查(?:看|询|詢)?[状狀][态態]|申请启动|申請啟動|启动|啟動|开机|開機|取消)$/u.test(choice)){
       const reply=plant.handle({id:m.id._serialized,actor,role,text:choice,intentChoice:true,
-        quotedRequest:m.hasQuotedMsg?(await m.getQuotedMessage())?.id?._serialized:undefined});
+        quotedRequest:q?.id?._serialized});
       if(reply) await deliver(reply);
       return;
     }
@@ -84,16 +88,14 @@ export async function handleIncoming(m,{plant,group,selfIds=[],isAutomatic,actor
       }
       return;
     }
-    const q=m.hasQuotedMsg?await m.getQuotedMessage():null;
-    if(text===null && !/[@＠]/u.test(body) &&
-       q?.fromMe && q.id?._serialized && plant.isOutgoing(q.id._serialized) &&
-       (/操作编号[：:]\s*S[0-9a-f]{8}\b/iu.test(q.pollName || q.body || '') || hasPlanRef(q.body||''))){
+    const planQuote=fromBot?q.body??'':'';
+    if(text===null && !/[@＠]/u.test(body) && (proposalQuote || hasPlanRef(planQuote))){
       text=body;
     }
     if(text===null && !q && !/[@＠]/u.test(body)){
       const command=normalizeCommand(body);
-      const tower=towerRequest(command);
-      if(tower?.from && !tower.revise) text=command;
+      const move=switchRequest(command);
+      if(move?.from && !move.revise) text=command;
       if(/^(启动|停止) [1-4] 号机$|^(申请|申請|发起申请|發起申請)$/u.test(command)) text=command;
     }
     if(text===null && clarify) text=await clarify(m,actor);
@@ -121,11 +123,13 @@ export async function handleIncoming(m,{plant,group,selfIds=[],isAutomatic,actor
       await sendGroup(reply);
       return;
     }
-    const planQuote=q?.fromMe && q.id?._serialized && plant.isOutgoing(q.id._serialized)?q.body??'':'';
     if(plant.hotelEnabled && isHotelInput(text,planQuote)){
       const reply=plant.handle({id:m.id._serialized,text,quoted:planQuote,actor,role});
       if(reply) await deliver(reply);
       return;
+    }
+    if(proposalQuote && /^(?:确认|確認|拒绝|拒絕|取消)[。！!.]*$/u.test(text.trim())){
+      text=/^[确確]/u.test(text.trim())?'确认':'拒绝';
     }
     text=normalizeCommand(pendingFollowup(text));
     const request=modeRequest(text);
