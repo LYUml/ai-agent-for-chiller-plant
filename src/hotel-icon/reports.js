@@ -4,7 +4,7 @@ import {hkt,number} from './history.js';
 
 function read(runtime,name){
   try{return JSON.parse(readFileSync(join(runtime,name),'utf8'));}
-  catch(e){if(e.code==='ENOENT') return null; throw Error('无法读取 '+name);}
+  catch(e){if(e.code==='ENOENT') return null; throw Error('Unable to read '+name);}
 }
 export function operationalReport(runtime,text){
   if(text.startsWith('节能日报')){

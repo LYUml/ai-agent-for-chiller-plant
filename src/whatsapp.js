@@ -10,14 +10,14 @@ import {handleIncoming} from './incoming.js';
 import { interpret } from './ai.js';
 import wa from 'whatsapp-web.js';
 import qr from 'qrcode-terminal';
-import { mkdirSync,existsSync } from 'node:fs';
+import { mkdirSync,existsSync,writeSync } from 'node:fs';
 import { createPlant, MODES } from './plant.js';
 
 let group=process.env.TEST_GROUP_ID;
 const groupName=process.env.TEST_GROUP_NAME;
 const access=loadAccess(process.env);
 const identify=id=>access.identify(id,account=>client.getContactLidAndPhone(account));
-if(group && !group.endsWith('@g.us')) throw Error('TEST_GROUP_ID 必须是群 ID');
+if(group && !group.endsWith('@g.us')) throw Error('TEST_GROUP_ID must be a WhatsApp group ID.');
 const chrome='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const client=new wa.Client({webVersionCache:{type:'none'},authStrategy:new wa.LocalAuth({dataPath:authDirectory}),puppeteer:{
   executablePath:process.env.CHROME_PATH || (existsSync(chrome)?chrome:undefined),headless:process.env.WA_SHOW_BROWSER!=='1'
@@ -30,7 +30,6 @@ let selfIds=[];
 let retried=false;
 let readyStarted=false;
 client.on('authenticated',()=>{
-  console.log('WhatsApp authenticated');
   if(retried) return;
   retried=true;
   setTimeout(async()=>{
@@ -41,25 +40,27 @@ client.on('authenticated',()=>{
   },8000);
 });
 client.on('auth_failure',()=>console.error('WhatsApp authentication failed'));
-client.on('qr',code=>qr.generate(code,{small:true}));
+client.on('qr',code=>qr.generate(code,{small:true},image=>{
+  if(process.env.WA_QR_FD==='3') writeSync(3,image+'\n');
+  else console.log(image);
+}));
 client.on('ready',async()=>{
   if(readyStarted) return;
   readyStarted=true;
   client.pupBrowser.once('disconnected',()=>void shutdown(75));
   client.pupPage.once('close',()=>void shutdown(75));
-  console.log('WhatsApp ready');
   if(group && groupName){
     const target=await client.getChatById(group);
-    if(!target?.isGroup || target.name!==groupName){console.error('测试群名称不匹配');return;}
+    if(!target?.isGroup || target.name!==groupName){console.error('The configured group name does not match.');return;}
   }
   if(!group && groupName){
     const matches=(await client.getChats()).filter(c=>c.isGroup && c.name===groupName);
-    if(matches.length!==1){console.error('未找到唯一匹配的测试群');return;}
+    if(matches.length!==1){console.error('The group name must match exactly one group.');return;}
     group=matches[0].id._serialized;
   }
   if(!group){
     for(const chat of await client.getChats()) if(chat.isGroup) console.log(chat.name,chat.id._serialized);
-    console.log('只读发现模式。设置 TEST_GROUP_ID 后重启。');return;
+    console.log('Group discovery mode. Set TEST_GROUP_ID and restart.');return;
   }
   const ownId=client.info?.wid?._serialized || await client.pupPage.evaluate(()=>window.require('WAWebUserPrefsMeUser').getMaybeMePnUser()?._serialized);
   if(ownId){
@@ -67,7 +68,7 @@ client.on('ready',async()=>{
     try{
       const [ids]=await client.getContactLidAndPhone(ownId);
       selfIds.push(ids.lid,ids.pn);
-    }catch{console.warn('仅使用当前账号标识匹配提及');}
+    }catch{console.warn('Account aliases unavailable. Matching mentions by the primary ID.');}
   }
   await access.resolveAccounts(id=>client.getContactLidAndPhone(id));
   plant=createPlant(groupDatabasePath(group),access.secondApproval,{live:true,hotelIcon:{
@@ -93,7 +94,6 @@ client.on('ready',async()=>{
   const localAnalytics=!process.env.HOTEL_ICON_RUNTIME && existsSync(join(dataDirectory,'hotel-icon-assets','required_point.xlsx')) &&
     existsSync(new URL('../.influx.env',import.meta.url)) && (process.env.HOTEL_ICON_PYTHON || existsSync(new URL('../.venv/bin/python',import.meta.url)));
   if((process.env.HOTEL_ICON_ANALYTICS??(localAnalytics?'1':'0'))==='1') stopAnalytics=startHotelAnalytics();
-  console.log('已连接多账号测试群。');
 });
 async function sendGroup(content,options){
   const sent=await client.sendMessage(group,content,options);
@@ -116,7 +116,7 @@ async function sendModePoll(send=sendGroup){
       const {mode,revision}=plant.setting();
       const sent=await send(new wa.Poll('切换策略模式（当前：'+mode+'）',MODES,{allowMultipleAnswers:false}));
       plant.bindModePoll(sent.id._serialized,revision);
-  console.log('模式投票已发送并绑定');
+  console.log('Mode poll sent and registered.');
 }
 async function deliver(reply,send=sendGroup,quotedMessageId){
   return deliverReply(plant,await resolvePlantReply(reply),send,(title,options)=>
@@ -137,22 +137,22 @@ async function handleVote(vote,messageId){
     const actor=await identify(voter);
     if(selfIds.includes(actor)) return;
     const result=plant.vote(messageId || vote.parentMessage.id._serialized,choice,actor,access.roleFor(actor));
-    if(result) console.log('已记录投票结果',result);
-  }catch(e){console.error('投票处理失败',e.message);}
+    if(result) console.log('Vote recorded.',messageId);
+  }catch(e){console.error('Failed to process vote.',e.message);}
 }
 async function reconcilePolls(){
   try{
-    try {plant.refreshHotel();} catch(e){console.error('策略历史同步失败',e.message);}
+    try {plant.refreshHotel();} catch(e){console.error('Failed to sync recommendation history.',e.message);}
     plant.notifyExpiredModePolls();
     for(const {message} of plant.pendingPolls()){
       try {
         const votes=await client.getPollVotes(message);
         for(const vote of votes) await handleVote(vote,message);
       } catch(error){
-        console.error('读取投票失败',String(error));
+        console.error('Failed to read votes.',String(error));
       }
     }
-  }catch(e){console.error('读取当前投票失败',String(e));}
+  }catch(e){console.error('Failed to read pending polls.',String(e));}
   await flushReplies(plant,(body,id)=>{
     if(id.startsWith('intervene:') || id.startsWith('menu:')){
       const quote=id.slice(id.indexOf(':')+1);
@@ -174,12 +174,12 @@ async function shutdown(code){
   stopAnalytics?.();
   const timeout=setTimeout(()=>process.exit(code),5000);
   timeout.unref();
-  try {await client.destroy();} catch(error){console.error('关闭会话时：',error.message);} finally {process.exit(code);}
+  try {await client.destroy();} catch(error){console.error('Failed to close session.',error.message);} finally {process.exit(code);}
 }
 process.once('SIGINT',()=>void shutdown(0));
 process.once('SIGTERM',()=>void shutdown(0));
 client.on('disconnected',reason=>{
-  console.error('连接已断开，请重启并检查登录状态',reason);
+  console.error('Disconnected. Restart and check the login status.',reason);
   void shutdown(1);
 });
 await client.initialize();

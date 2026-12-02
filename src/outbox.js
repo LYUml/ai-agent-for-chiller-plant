@@ -3,9 +3,9 @@ export async function flushReplies(plant, send) {
     try {
       await send(body,id);
       plant.markReplySent(id);
-      console.log('已发送投票回执', id);
+      console.log('Receipt sent.', id);
     } catch (error) {
-      console.error('投票回执待重试', id, error.message);
+      console.error('Receipt delivery pending retry.', id, error.message);
       break;
     }
   }
@@ -24,7 +24,7 @@ export async function deliverReply(plant, reply, send, makePoll, quotedMessageId
     await send(reply);
   } catch (error) {
     plant.queueReply(reply,quotedMessageId);
-    console.error('文字回复待补发', error.message);
+    console.error('Reply queued for retry.', error.message);
     return;
   }
   if (!draft) return;
@@ -33,9 +33,9 @@ export async function deliverReply(plant, reply, send, makePoll, quotedMessageId
     const title = (reply.startsWith('[模拟')?'模拟：':'审批申请：')+action+' '+unit+' 号机？（操作编号：'+id+'）';
     const sent = await send(makePoll(title, ['确认操作','取消操作']));
     plant.bindPoll(sent.id._serialized, id);
-    console.log(id, '已发送投票', sent.id._serialized);
+    console.log(id, 'Poll sent.', sent.id._serialized);
   } catch (error) {
     plant.queueReply('操作编号 '+id+' 的投票未能核实。可在原有效期内回复「确认 '+id+'」或「拒绝 '+id+'」。',quotedMessageId);
-    console.error(id, '投票发送或登记失败', error.message);
+    console.error(id, 'Failed to send or register poll.', error.message);
   }
 }

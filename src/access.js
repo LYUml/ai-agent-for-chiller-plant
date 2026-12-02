@@ -25,7 +25,7 @@ export function loadAccess(env) {
     async identify(id,lookup){
       if(!id?.endsWith('@c.us') || aliases.has(id)) return canonical(id);
       const [account]=await lookup(id);
-      if(!account?.lid?.endsWith('@lid')) throw Error('无法核实群成员账号');
+      if(!account?.lid?.endsWith('@lid')) throw Error('Unable to verify the group member account.');
       aliases.set(id,account.lid);
       return account.lid;
     },

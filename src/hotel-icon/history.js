@@ -63,7 +63,7 @@ export function refreshHistory(db,runtime,onNew){
         offset+=end+1;
       }
       db.prepare('INSERT OR REPLACE INTO icon_cursor VALUES(?,?,?)').run(path,stat.ino,offset);
-      if(invalid) console.warn('策略历史存在无效记录，已跳过 '+invalid+' 行。');
+      if(invalid) console.warn('Skipped '+invalid+' invalid recommendation records.');
       if(previous && newest) onNew(newest);
       db.exec('COMMIT');
     }catch(e){db.exec('ROLLBACK');throw e;}

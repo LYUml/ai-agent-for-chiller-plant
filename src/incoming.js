@@ -104,7 +104,7 @@ export async function handleIncoming(m,{plant,group,selfIds,actorFor,roleFor,aiE
     }
     text=normalizeCommand(pendingFollowup(text));
     const request=modeRequest(text);
-    console.log('收到测试群消息',m.id._serialized,'发送人',m.author);
+    console.log('Group message',m.id._serialized,'from',m.author);
     if(request==='pick'){
       if(role!=='approver'){await deliver('修改策略模式需要审批权限。');return;}
       await sendModePoll();
@@ -115,7 +115,7 @@ export async function handleIncoming(m,{plant,group,selfIds,actorFor,roleFor,aiE
       try {
         text=await interpret(text);
       } catch (error) {
-        console.error('意图识别失败',error.message);
+        console.error('Intent classification failed.',error.message);
         await sendGroup('暂时无法理解这条请求。可以使用明确指令，例如「查询 2 号机」。');
         return;
       }
@@ -131,5 +131,5 @@ export async function handleIncoming(m,{plant,group,selfIds,actorFor,roleFor,aiE
     const observation=typeof text==='object'?text:null;
     const reply=plant.handle({id:m.id._serialized,text:observation?.original ?? text,observation,quoted:q?.fromMe?(q.pollName || q.body || ''):'',actor,role});
     if(reply) await deliver(reply);
-  }catch(e){console.error('消息处理失败',e.message);}
+  }catch(e){console.error('Failed to process message.',e.message);}
 }
