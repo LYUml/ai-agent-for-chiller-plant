@@ -1,3 +1,4 @@
+import {draftId} from '../src/request-id.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {appendFileSync,mkdtempSync,writeFileSync,rmSync} from 'node:fs';
@@ -28,7 +29,7 @@ test('重启后，同一人可用旧投票确认此前要求独立审批的申�
   const path=join(runtime,'group.sqlite');
   const old=createPlant(path,new Set(['停止']),{live:true});
   const draft=old.handle({id:'a',text:'停止 3 号机',actor:'member',role:'approver'});
-  const op=draft.match(/S[0-9a-f]{8}/)[0];
+  const op=draftId(draft);
   old.bindPoll('poll',op);
   old.queueReply(draft);
   const plant=createPlant(path,loadAccess({}).secondApproval,{live:true});

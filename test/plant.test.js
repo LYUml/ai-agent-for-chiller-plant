@@ -1,3 +1,4 @@
+import {draftId} from '../src/request-id.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createPlant, modeRequest} from '../src/plant.js';
@@ -22,7 +23,7 @@ test('同群两条建议、修改、权限、重复投递和点位回读',()=>{
 
 test('投票绑定操作，改票或重复送达只处理一次',()=>{
   const plant=createPlant();
-  const id=plant.strategy().match(/S[0-9a-f]{8}/)[0];
+  const id=draftId(plant.strategy());
   plant.bindPoll('poll1',id);
   assert.equal(plant.vote('unknown','确认'),null);
   assert.match(plant.vote('poll1','确认'),/模拟后台已接收/);
@@ -32,7 +33,7 @@ test('投票绑定操作，改票或重复送达只处理一次',()=>{
 
 test('过期投票与文字确认均不能发出命令', (t)=>{
   const plant=createPlant();
-  const id=plant.strategy().match(/S[0-9a-f]{8}/)[0];
+  const id=draftId(plant.strategy());
   plant.bindPoll('expired-poll',id);
   const future=Date.now()+601_000;
   t.mock.method(Date,'now',()=>future);
@@ -50,7 +51,7 @@ test('取消已持久化，发送失败后重启可补发且不产生命令', as
   try {
     const path=join(dir,'plant.sqlite');
     let plant=createPlant(path);
-    const id=plant.strategy().match(/S[0-9a-f]{8}/)[0];
+    const id=draftId(plant.strategy());
     plant.bindPoll('cancel',id);
     assert.match(plant.vote('cancel','拒绝'),/已拒绝/);
     await flushReplies(plant,async()=>{throw Error('offline');});
@@ -71,7 +72,7 @@ test('策略模式只影响新策略，过时模式票不可覆盖新选择',()=
   p.bindModePoll('picker',0);
   assert.match(p.vote('picker','自动批准'),/自动批准/);
   assert.equal(p.vote('picker','完全权限'),null);
-  assert.match(p.strategy(3),/请在 10 分钟内确认/);
+  assert.match(p.strategy(3),/\[时效\] 10min/);
   assert.match(p.strategy(2),/模拟后台已接收/);
   assert.match(p.handle({id:'x',operator:false,text:'改到完全权限'}),/需要审批权限/);
   assert.match(p.handle({id:'y',operator:true,text:'改到完全权限'}),/完全权限/);
@@ -115,7 +116,7 @@ test('较新的停机确认可关闭旧启动待办，即使设备原本已停�
 
 test('投票发送失败可使用原编号确认，回执重送不重复发令',async()=>{
   const {deliverReply,flushReplies}=await import('../src/outbox.js');
-  const p=createPlant(), proposal=p.strategy(), id=proposal.match(/S[0-9a-f]{8}/)[0];
+  const p=createPlant(), proposal=p.strategy(), id=draftId(proposal);
   await deliverReply(p,proposal,async value=>{if(typeof value!=='string')throw Error('offline');},()=>({poll:true}));
   const recovered=[];
   await flushReplies(p,async body=>recovered.push(body));

@@ -1,3 +1,5 @@
+import {draftId} from './request-id.js';
+
 export async function flushReplies(plant, send) {
   for (const {id, body} of plant.pendingReplies()) {
     try {
@@ -12,11 +14,11 @@ export async function flushReplies(plant, send) {
 }
 
 export async function deliverReply(plant, reply, send, makePoll, quotedMessageId) {
-  const draft = reply.match(/^\[(?:模拟|申请|仅审批) · 操作编号：(S[0-9a-f]{8})\] /);
-  if (draft) {
-    const status = plant.proposalState(draft[1]);
+  const id=draftId(reply);
+  if (id) {
+    const status = plant.proposalState(id);
     if (status !== '待确认') {
-      await send('操作编号 '+draft[1]+' 当前状态：'+status+'。');
+      await send('操作编号 '+id+' 当前状态：'+status+'。');
       return;
     }
   }
@@ -27,10 +29,10 @@ export async function deliverReply(plant, reply, send, makePoll, quotedMessageId
     console.error('Reply queued for retry.', error.message);
     return;
   }
-  if (!draft) return;
-  const id=draft[1];
+  if (!id) return;
   try {
-    const title = (reply.startsWith('[模拟')?'模拟：':'审批申请：')+plant.proposalLabel(id)+'？（操作编号：'+id+'）';
+    const simulation=reply.startsWith('[模拟') || reply.includes('\n[申请] 模拟 ');
+    const title='[编号] '+id+'\n[申请] '+(simulation?'模拟 ':'')+plant.proposalLabel(id);
     const sent = await send(makePoll(title, ['确认操作','取消操作']));
     plant.bindPoll(sent.id._serialized, id);
     console.log(id, 'Poll sent.', sent.id._serialized);

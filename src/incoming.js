@@ -1,3 +1,4 @@
+import {requestIds,stripRequestIds} from './request-id.js';
 import {evaluateStart} from './hotel-icon/start-check.js';
 import {hasPlanRef,isHotelInput} from './hotel-icon/strategy.js';
 import {photoSetpoint} from './hotel-icon/photo.js';
@@ -10,13 +11,14 @@ function pendingFollowup(text) {
   const hold = /先别(?:开|执行|操作)|暫緩|暂缓|先唔好(?:開|執行)/u.test(text);
   const reason = /为什么|為什麼|点解|點解/u.test(text);
   if (!hold || !reason) return text;
-  return ['暂缓，为什么', ...(text.match(/S[0-9a-f]{8}\b/gi) ?? [])].join(' ');
+  return ['暂缓，为什么', ...requestIds(text)].join(' ');
 }
 
 function isDirectInput(text) {
+  text=stripRequestIds(text);
   if (switchRequest(text)) return true;
   if (/^(确认|拒绝|修改|改成|为什么|暂缓|先别|已经手动)/u.test(text)) return true;
-  if (/^(收到|可以)(?:\s+S[0-9a-f]{8})?$|^(报告|report)$/iu.test(text)) return true;
+  if (/^(收到|可以)$|^(报告|report)$/iu.test(text)) return true;
   return /^(查询|状态|启动|开启|关闭|停止)\s*[1-4]\s*号机$/u.test(text);
 }
 
@@ -69,8 +71,7 @@ export async function handleIncoming(m,{plant,group,selfIds=[],isAutomatic,actor
     }
     const q=m.hasQuotedMsg?await m.getQuotedMessage():null;
     const fromBot=q?.fromMe && q.id?._serialized && plant.isOutgoing(q.id._serialized);
-    const proposalQuote=fromBot &&
-      /操作编号[：:]\s*S[0-9a-f]{8}\b/iu.test(q.pollName || q.body || '');
+    const proposalQuote=fromBot && requestIds(q.pollName || q.body || '').length>0;
     const choice=(text ?? body).trim().replace(/[。！!]+$/u,'');
     if(!proposalQuote && /^(?:查(?:看|询|詢)?[状狀][态態]|申请启动|申請啟動|启动|啟動|开机|開機|取消)$/u.test(choice)){
       const reply=plant.handle({id:m.id._serialized,actor,role,text:choice,intentChoice:true,
@@ -128,8 +129,10 @@ export async function handleIncoming(m,{plant,group,selfIds=[],isAutomatic,actor
       if(reply) await deliver(reply);
       return;
     }
-    if(proposalQuote && /^(?:确认|確認|拒绝|拒絕|取消)[。！!.]*$/u.test(text.trim())){
-      text=/^[确確]/u.test(text.trim())?'确认':'拒绝';
+    const refs=requestIds(text);
+    const response=stripRequestIds(text);
+    if((proposalQuote || refs.length) && /^(?:确认|確認|拒绝|拒絕|取消)[。！!.]*$/u.test(response)){
+      text=[/^[确確]/u.test(response)?'确认':'拒绝',...refs].join(' ');
     }
     text=normalizeCommand(pendingFollowup(text));
     const request=modeRequest(text);
@@ -154,7 +157,7 @@ export async function handleIncoming(m,{plant,group,selfIds=[],isAutomatic,actor
       }
     }
     if(text==='为什么'){
-      const ids=originalText.match(/S[0-9a-f]{8}\b/gi) ?? [];
+      const ids=requestIds(originalText);
       text=['为什么',...ids].join(' ');
     }
     const observation=typeof text==='object'?text:null;

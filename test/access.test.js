@@ -1,3 +1,4 @@
+import {draftId} from '../src/request-id.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {loadAccess} from '../src/access.js';
@@ -17,7 +18,7 @@ test('三个模拟群账号：查看、申请、独立审批和重复票',async(
     return reply;
   }
   const vote=(poll,actor)=>plant.vote(poll,'确认',actor,access.roleFor(actor));
-  const id=text=>text.match(/S[0-9a-f]{8}/)[0];
+  const id=draftId;
   assert.match(await chat('reader','查询 3 号机'),/停机/);
   assert.match(await chat('reader','启动 3 号机'),/需要操作权限或审批权限/);
   assert.match(await chat('operator','改到完全权限'),/审批权限/);

@@ -1,3 +1,4 @@
+import {nextRequestId,requestIds,stripRequestIds,draftId,formatDraft} from './request-id.js';
 import {normalizeCommand,switchRequest,switchLabel,REQUEST_OPTIONS} from './mention.js';
 import { DatabaseSync } from 'node:sqlite';
 import {openHotelStrategies} from './hotel-icon/strategy.js';
@@ -60,11 +61,15 @@ export function createPlant(path = ':memory:', secondApproval = new Set(), {live
     return op.action+' '+op.unit+' 号机';
   }
   function draft(unit,action,reason,deadline=null,source=null,policy=null,move=null) {
-    const id = 'S'+randomUUID().slice(0,8);
-    run("INSERT INTO ops(id,unit,action,status,reason,expires,source_strategy) VALUES(?,?,?,'待确认',?,min(unixepoch()+600,coalesce(?,unixepoch()+600)),?)",id,unit,action,reason,deadline,source);
+    const created=Math.floor(Date.now()/1000);
+    const expires=Math.min(created+600,deadline??Infinity);
+    const id=nextRequestId(db,created,action,move);
+    run("INSERT INTO ops(id,unit,action,status,reason,expires,source_strategy) VALUES(?,?,?,'待确认',?,?,?)",id,unit,action,reason,expires,source);
     if(move) run('INSERT INTO equipment_switches VALUES(?,?,?,?)',id,move.kind,move.from,move.to);
     if(policy) run("INSERT INTO request_policy VALUES(?,?,?)",id,JSON.stringify(policy.authors),Number(policy.independent));
-    return `[${live?"申请":"模拟"} · 操作编号：${id}] ${operationLabel({id,unit,action})}。${requiresPeer(policy)?peerPrompt:''}依据：${reason}。${deadline ? "最迟于 "+new Date(Math.min(deadline*1000,Date.now()+600000)).toISOString()+" 确认。" : "请在 10 分钟内确认。"}回复「确认 ${id}」，或引用本消息拒绝、修改、追问。`;
+    const label=(live?'':'模拟 ')+operationLabel({id,unit,action});
+    const basis=reason+(requiresPeer(policy)?'。'+peerPrompt:'');
+    return formatDraft(id,label,basis,Math.max(0,expires-created));
   }
   db.exec("CREATE TABLE IF NOT EXISTS mode_setting(id INTEGER PRIMARY KEY, mode TEXT, revision INTEGER); INSERT OR IGNORE INTO mode_setting VALUES(1,'手动批准',0); CREATE TABLE IF NOT EXISTS mode_poll(message TEXT PRIMARY KEY, revision INTEGER, expires INTEGER)");
   const setting=()=>get('SELECT mode,revision FROM mode_setting WHERE id=1');
@@ -86,8 +91,8 @@ export function createPlant(path = ':memory:', secondApproval = new Set(), {live
     const {mode}=setting();
     const automatic=mode==='完全权限' || (mode==='自动批准' && unit===2 && action==='启动');
     const proposal=draft(unit,action,reason,deadline,source);
-    if(!automatic) return proposal+' 策略模式：'+mode;
-    const id=proposal.match(/S[0-9a-f]{8}/)[0];
+    if(!automatic) return proposal;
+    const id=draftId(proposal);
     return (live?'策略（':'模拟策略（')+mode+'）：'+route({text:'确认 '+id,operator:true});
 
   }
@@ -128,10 +133,9 @@ export function createPlant(path = ':memory:', secondApproval = new Set(), {live
       run('UPDATE mode_setting SET mode=?, revision=revision+1 WHERE id=1',request);
       return '模式更改已生效。当前策略模式：'+request+'。';
     }
-    const references=(t+' '+quoted).match(/S[0-9a-f]{8}\b/gi) ?? [];
-    const ids=[...new Set(references.map(id=>'S'+id.slice(1).toLowerCase()))];
+    const ids=[...new Set(requestIds(t+' '+quoted))];
     const op=ids.length===1 && get('SELECT * FROM ops WHERE id=?',ids[0]);
-    const body=normalizeCommand(t.replace(/S[0-9a-f]{8}\b/gi,'').trim());
+    const body=normalizeCommand(stripRequestIds(t));
     const move=switchRequest(body);
     if(move?.error) return move.error;
     if(move && !move.revise && !ids.length){
@@ -298,7 +302,7 @@ export function createPlant(path = ':memory:', secondApproval = new Set(), {live
     pendingReplies(){
       const replies=db.prepare('SELECT id, body FROM outbox ORDER BY rowid').all();
       if(!secondApproval.size){
-        for(const reply of replies) reply.body=reply.body.replace('号机。'+peerPrompt+'依据：','号机。依据：');
+        for(const reply of replies) reply.body=reply.body.replace(peerPrompt,'');
       }
       return replies;
     },

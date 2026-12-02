@@ -34,7 +34,7 @@ test('漏提及投票核对发送人、时限和角色，只消费一次，回�
   prompt('start','启动 2 号机');
   assert.ok(p.pendingPolls().some(row=>row.message==='start'));
   assert.equal(p.vote('start','需要助手处理','other','approver'),null);
-  assert.match(p.vote('start','需要助手处理','alice','operator'),/请在 10 分钟内确认/);
+  assert.match(p.vote('start','需要助手处理','alice','operator'),/\[时效\] 10min/);
   assert.equal(p.vote('start','需要助手处理','alice','operator'),null);
   assert.equal(p.pendingReplies().length,1);
   assert.match(p.handle({id:'r',text:'报告'}),/命令 0 条/);

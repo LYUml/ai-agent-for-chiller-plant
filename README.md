@@ -28,7 +28,7 @@ npm run hotel -- replay 历史策略 2026-11-07 11:02
 | `策略依据`、`负荷预测`、`舒适度`、`预测误差` | 规则依据、1 小时序列和 24 小时峰值、两区室温、到期预测与实测误差 |
 | `节能日报 2026-11-07` | 对应日期已通过完整性与自检审核的报告 |
 
-`H…` 标识一条不可变的 Hotel ICON 推荐。超过一小时、或有更新策略后，旧建议仅供回放。群成员可分别记录设备反馈和审批结果。审批不向现场设备发令。原有 `S…` 单机申请沿用原审批和投票策略。
+`H…` 标识一条不可变的 Hotel ICON 推荐。超过一小时、或有更新策略后，旧建议仅供回放。群成员可分别记录设备反馈和审批结果。审批不向现场设备发令。旧版 `S…` 申请仍可按原编号处理。
 
 ### 多账号群的申请与投票
 
@@ -43,6 +43,17 @@ npm run hotel -- replay 历史策略 2026-11-07 11:02
 | 引用申请或投票回复 `改成三号机` | 旧申请失效，发出新申请和新投票。修改人可以自己确认 |
 | `@bot 检查二号机` | 单独查看运行、功率、自动模式、故障反馈和采样时间 |
 | `@bot 查询 2 号机` 或 `@bot 报告` | 直接返回查询结果 |
+
+群聊申请采用香港时间，编号格式为 `YYYY-MM-DD-HHmmss-设备-动作`。例如：
+
+```text
+[编号] 2026-12-02-124917-CT-SW
+[申请] 切换冷却塔 CT1 → CT2
+[依据] 工程师申请切换冷却塔
+[时效] 10min
+```
+
+`WCC-ON`、`WCC-OFF` 分别表示冷机启动和停止，`CT-SW`、`CWP-SW`、`PCHWP-SW`、`SCHWP-SW` 表示对应设备切换。设备序号和切换方向见申请行。编号在群内唯一，同一秒同类事件第二笔起加 `-02`、`-03`。时效从编号中的时刻起算。修改会生成新编号，原票失效，截止时间不变。投票和文字回复共用申请编号。
 
 换泵支持简繁中文名称和大小写缩写。跨组申请会标记「跨组」。CWP 和 PCHWP 按 1–4、5–6 分组，SCHWP 按 1–3、4–6 分组。该标记只区分设备分组。
 
@@ -105,7 +116,7 @@ protected requests require an approver who neither submitted nor edited them.
 
 An unaddressed, indirect request can trigger a five-minute “需要助手处理 / 不用” poll. Only the original sender can accept this poll. For `@bot 处理一下 2 号机`, that sender can reply `查状态`, `申请启动`, or `取消` within five minutes.
 
-Reply to a proposal with `为什么`, `暂缓`, `拒绝`, or `确认`. To confirm without quoting, use `@bot 确认 Sxxxxxxxx` with the operation ID.
+Reply to a proposal with `为什么`, `暂缓`, `拒绝`, or `确认`. To confirm without quoting, use `@bot 确认 2026-12-02-124917-CT-SW` with the operation ID.
 
 [View the research workflow](docs/design/chiller-plant-research-workflow.png) · [Editable draw.io source](docs/design/chiller-plant-research-workflow.drawio)
 

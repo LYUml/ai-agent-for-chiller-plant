@@ -99,7 +99,7 @@ client.on('ready',async()=>{
   if((process.env.HOTEL_ICON_ANALYTICS??(localAnalytics?'1':'0'))==='1') stopAnalytics=startHotelAnalytics();
 });
 function sendStrategy(content){
-  return sendGroup(typeof content==='string'?'*冷站策略建议*\n'+content:content);
+  return sendGroup(typeof content==='string' && !content.startsWith('[编号]')?'*冷站策略建议*\n'+content:content);
 }
 function onChat(m){
   const reply=(content,options)=>sendGroup(content,{...options,quotedMessageId:m.id._serialized,ignoreQuoteErrors:Boolean(m.fromMe)});

@@ -1,3 +1,4 @@
+import {draftId} from '../src/request-id.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createPlant} from '../src/plant.js';
@@ -71,8 +72,8 @@ test('礼貌询问进入分类器；先问原因再暂缓时保留引用和两�
 
 test('粤语追问保留操作编号，引用另一张投票时先澄清',async()=>{
   const plant=createPlant(), replies=[];
-  const a=plant.strategy().match(/S[0-9a-f]{8}/)[0];
-  const b=plant.strategy(3).match(/S[0-9a-f]{8}/)[0];
+  const a=draftId(plant.strategy());
+  const b=draftId(plant.strategy(3));
   const ctx={plant,group:'g',aiEnabled:true,
     interpret:async()=> '为什么',deliver:r=>replies.push(r)};
   const msg={type:'chat',from:'g',author:'member',body:'@bot '+a.toLowerCase()+' 點解要咁做？',id:{_serialized:'why'}};
@@ -122,7 +123,7 @@ test('模糊请求由原发送人补全意图，选择启动仅生成提议',asy
   await send('申请启动','b');
   assert.deepEqual(replies,[]);
   await send('申请启动','a');
-  assert.match(replies.pop(),/启动 3 号机.*确认/);
+  assert.match(replies.pop(),/启动 3 号机.*\[时效\] 10min/s);
   await send('申请启动','a');
   assert.deepEqual(replies,[]);
   assert.match(plant.handle({id:'end',text:'报告'}),/命令 0 条/);

@@ -14,9 +14,10 @@ test('确认已落库时进程被终止，重启可恢复回执且只执行一�
   const moduleUrl=new URL('../src/plant.js',import.meta.url).href;
   const worker=spawnSync(process.execPath,['--input-type=module','-e',`
     import {createPlant} from ${JSON.stringify(moduleUrl)};
+    import {draftId} from ${JSON.stringify(new URL('../src/request-id.js',import.meta.url).href)};
     const plant=createPlant(process.argv[1]);
     const proposal=plant.strategy();
-    plant.bindPoll('restart-poll',proposal.match(/S[0-9a-f]{8}/)[0]);
+    plant.bindPoll('restart-poll',draftId(proposal));
     plant.vote('restart-poll','确认','operator');
     process.kill(process.pid,'SIGKILL');
   `,database],{encoding:'utf8',timeout:10000});
