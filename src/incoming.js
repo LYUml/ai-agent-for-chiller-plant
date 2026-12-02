@@ -2,8 +2,8 @@ import {evaluateStart} from './hotel-icon/start-check.js';
 import {hasPlanRef,isHotelInput} from './hotel-icon/strategy.js';
 import {photoSetpoint} from './hotel-icon/photo.js';
 import {readInflux,readSite,readStartPoints} from './influx.js';
-import {addressedText,normalizeCommand} from './mention.js';
-import {modeRequest} from './plant.js';
+import {addressedText,normalizeCommand,REQUEST_OPTIONS} from './mention.js';
+import {modeRequest,MODES} from './plant.js';
 
 // Keep identifiers intact when a single reply both pauses and questions a proposal.
 function pendingFollowup(text) {
@@ -19,10 +19,32 @@ function isDirectInput(text) {
   return /^(查询|状态|启动|开启|关闭|停止)\s*[23]\s*号机$/u.test(text);
 }
 
-export async function handleIncoming(m,{plant,group,selfIds,actorFor,roleFor,aiEnabled,clarify,interpret,sendGroup,deliver,sendModePoll,sendRequestPoll}){
+// Called only for polls tracked by the configured group's plant.
+export async function handleGroupVote(vote,messageId,{plant,actorFor,roleFor}){
+  if(vote.selectedOptions?.length!==1) return;
+  const raw=vote.voter;
+  const voter=typeof raw==='string'?raw:raw?._serialized || raw?.$1;
+  if(!voter) return;
+  const option=vote.selectedOptions[0].name;
+  const choice=option==='确认操作'?'确认':option==='取消操作'?'拒绝':option;
+  if(!['确认','拒绝','需要助手处理','不用',...MODES,...REQUEST_OPTIONS].includes(choice)) return;
+  const actor=await actorFor(voter);
+  if(actor) return plant.vote(messageId,choice,actor,roleFor(actor));
+}
+
+export async function handleIncoming(m,{plant,group,selfIds=[],isAutomatic,actorFor,roleFor,aiEnabled,clarify,interpret,sendGroup,deliver,sendModePoll,sendRequestPoll}){
   if(!plant || !['chat','image'].includes(m.type)) return;
-  if(m.fromMe || m.from!==group || !m.author || m.isForwarded) return;
+  const remote=m.id?.remote;
+  const target=typeof remote==='string'?remote:remote?._serialized ?? remote?.$1;
+  const chat=m.fromMe?(target ?? m.to):m.from;
+  if(chat!==group || !m.id?._serialized || m.isForwarded) return;
+  // Synced phone messages can have no author. Use the linked account's real identity.
+  const sender=m.fromMe?(selfIds.find(id=>id?.endsWith('@lid')) ?? selfIds[0] ?? m.author):m.author;
+  if(!sender) return;
   try{
+    if(m.fromMe || selfIds.includes(sender)){
+      if(await (isAutomatic?isAutomatic(m.id._serialized):plant.isOutgoing(m.id._serialized))) return;
+    }
     const mentioned=m.mentionedIds ?? [];
     const body=(m.body??'').trim();
     const nativeAddress=addressedText(body,mentioned,selfIds ?? []);
@@ -30,8 +52,8 @@ export async function handleIncoming(m,{plant,group,selfIds,actorFor,roleFor,aiE
     const prefix=body.match(/^[@＠]bot(?=$|[\s:：,，]|\p{Script=Han})[\s:：,，]*/iu);
     let text=nativeAddress ?? (prefix?body.slice(prefix[0].length):null);
     const explicitlyCalled=text!==null;
-    const actor=(await actorFor?.(m.author))??m.author;
-    if(selfIds?.includes(m.author) || selfIds?.includes(actor)) return;
+    const actor=actorFor?await actorFor(sender):sender;
+    if(!actor) return;
     const role=roleFor?.(actor)??'approver';
     if(m.type==='image'){
       if(role==='viewer' || !m.hasQuotedMsg) return;
@@ -71,7 +93,7 @@ export async function handleIncoming(m,{plant,group,selfIds,actorFor,roleFor,aiE
       const command=normalizeCommand(body);
       if(/^(启动|停止) [23] 号机$|^(申请|申請|发起申请|發起申請)$/u.test(command)) text=command;
     }
-    if(text===null && clarify) text=await clarify(m);
+    if(text===null && clarify) text=await clarify(m,actor);
     if(text===null) return;
     if(!text || /^(申请|申請|发起申请|發起申請)$/.test(text)){
       await plant.offerRequestMenu(m.id._serialized,actor,sendRequestPoll);
@@ -104,7 +126,7 @@ export async function handleIncoming(m,{plant,group,selfIds,actorFor,roleFor,aiE
     }
     text=normalizeCommand(pendingFollowup(text));
     const request=modeRequest(text);
-    console.log('Group message',m.id._serialized,'from',m.author);
+    console.log('Group message',m.id._serialized,'from',actor);
     if(request==='pick'){
       if(role!=='approver'){await deliver('修改策略模式需要审批权限。');return;}
       await sendModePoll();

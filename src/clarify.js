@@ -3,8 +3,7 @@ import language from '../kb/language.json' with {type:'json'};
 // At most one outstanding clarification per sender in the configured group.
 export function createClarifier(interpret, ask, store) {
   const pending = new Map((store?.read() ?? []).map(entry=>[entry.sender,entry]));
-  return async function clarify(m) {
-    const sender = m.author;
+  return async function clarify(m, sender=m.author) {
     if (!sender) return null;
     for (const [id, item] of pending) if (item.until <= Date.now()) {
       pending.delete(id);

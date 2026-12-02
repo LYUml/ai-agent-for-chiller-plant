@@ -56,7 +56,7 @@ test('多账号群直接申请、原生提及、文字点名和修改都回审�
     sendRequestPoll:choices=>sendGroup(poll('选择',choices))};
   let seq=0;
   const ask=(body,extra={})=>handleIncoming({type:'chat',from:'group',author:'a',id:{_serialized:String(++seq)},body,...extra},context);
-  for(const extra of [{fromMe:true},{author:'99@lid'},{from:'elsewhere'},{author:null},{isForwarded:true},{mentionedIds:['11@lid']}]){
+  for(const extra of [{fromMe:true,to:'elsewhere'},{from:'elsewhere'},{author:null},{isForwarded:true},{mentionedIds:['11@lid']}]){
     await ask('@bot 开启二号机',extra);
   }
   assert.equal(sent.length,0);

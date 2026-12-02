@@ -1,12 +1,12 @@
 import {startHotelAnalytics} from './hotel-icon/scheduler.js';
 import {join} from 'node:path';
-import {REQUEST_OPTIONS} from './mention.js';
+import {groupMessages} from './group-messages.js';
 import {resolvePlantReply} from './influx.js';
 import {loadAccess} from './access.js';
 import {authDirectory, dataDirectory, groupDatabasePath} from './storage.js';
 import {createClarifier} from './clarify.js';
 import {deliverReply,flushReplies} from './outbox.js';
-import {handleIncoming} from './incoming.js';
+import {handleIncoming,handleGroupVote} from './incoming.js';
 import { interpret } from './ai.js';
 import wa from 'whatsapp-web.js';
 import qr from 'qrcode-terminal';
@@ -24,6 +24,8 @@ const client=new wa.Client({webVersionCache:{type:'none'},authStrategy:new wa.Lo
 }});
 mkdirSync(dataDirectory,{recursive:true});
 let plant;
+let sendGroup;
+let isAutomatic;
 let stopAnalytics;
 let clarify;
 let selfIds=[];
@@ -75,13 +77,14 @@ client.on('ready',async()=>{
     runtime:process.env.HOTEL_ICON_RUNTIME || join(dataDirectory,'hotel-icon'),
     notify:process.env.HOTEL_ICON_NOTIFY==='1'
   }});
+  ({send:sendGroup,isAutomatic}=groupMessages(plant,(content,options)=>client.sendMessage(group,content,options)));
   clarify=createClarifier(process.env.DEEPSEEK_API_KEY?interpret:null,(sender,request,quotedMessageId)=>sendGroup(
     new wa.Poll('需要助手处理「'+request+'」吗？仅原发言人可决定，5 分钟有效。',
       ['需要助手处理','不用'],{allowMultipleAnswers:false}),{quotedMessageId}),plant.clarifications);
   await client.pupPage.exposeFunction('onConfiguredGroupText',data=>onChat(new wa.Message(client,data)));
   await client.pupPage.evaluate(target=>{
     const forward=msg=>{
-      if(msg.isNewMsg && ['chat','image'].includes(msg.type) && !msg.id.fromMe && msg.id.remote.toString()===target)
+      if(msg.isNewMsg && ['chat','image'].includes(msg.type) && msg.id.remote.toString()===target)
         void window.onConfiguredGroupText(window.WWebJS.getMessageModel(msg));
     };
     const {Msg}=window.require('WAWebCollections');
@@ -95,19 +98,14 @@ client.on('ready',async()=>{
     existsSync(new URL('../.influx.env',import.meta.url)) && (process.env.HOTEL_ICON_PYTHON || existsSync(new URL('../.venv/bin/python',import.meta.url)));
   if((process.env.HOTEL_ICON_ANALYTICS??(localAnalytics?'1':'0'))==='1') stopAnalytics=startHotelAnalytics();
 });
-async function sendGroup(content,options){
-  const sent=await client.sendMessage(group,content,options);
-  plant.rememberOutgoing(sent.id._serialized);
-  return sent;
-}
 function sendStrategy(content){
   return sendGroup(typeof content==='string'?'*冷站策略建议*\n'+content:content);
 }
 function onChat(m){
-  const reply=(content,options)=>sendGroup(content,{...options,quotedMessageId:m.id._serialized,ignoreQuoteErrors:false});
+  const reply=(content,options)=>sendGroup(content,{...options,quotedMessageId:m.id._serialized,ignoreQuoteErrors:Boolean(m.fromMe)});
   return handleIncoming(m,{
     plant,group,selfIds,actorFor:identify,roleFor:access.roleFor,aiEnabled:Boolean(process.env.DEEPSEEK_API_KEY),
-    clarify:message=>clarify({...message,author:access.canonical(message.author),getQuotedMessage:()=>message.getQuotedMessage()}),interpret,sendGroup:reply,
+    clarify,isAutomatic,interpret,sendGroup:reply,
     sendRequestPoll:options=>reply(new wa.Poll('要处理什么？请发起人在 5 分钟内选择。',options,{allowMultipleAnswers:false})),
     deliver:body=>deliver(body,reply,m.id._serialized),sendModePoll:()=>sendModePoll(reply)
   });
@@ -127,16 +125,7 @@ async function deliver(reply,send=sendGroup,quotedMessageId){
 // A selection already processed is final even if it is later withdrawn.
 async function handleVote(vote,messageId){
   try{
-    if(!plant || vote.selectedOptions.length!==1) return;
-    const raw=vote.voter;
-    const voter=typeof raw==='string'?raw:raw?._serialized || raw?.$1;
-    if(!voter) return;
-    if(selfIds.includes(voter)) return;
-    const option=vote.selectedOptions[0].name;
-    const choice=[...MODES,...REQUEST_OPTIONS,'需要助手处理','不用'].includes(option)?option:new Map([['确认操作','确认'],['取消操作','拒绝']]).get(option);
-    const actor=await identify(voter);
-    if(selfIds.includes(actor)) return;
-    const result=plant.vote(messageId || vote.parentMessage.id._serialized,choice,actor,access.roleFor(actor));
+    const result=await handleGroupVote(vote,messageId,{plant,actorFor:identify,roleFor:access.roleFor});
     if(result) console.log('Vote recorded.',messageId);
   }catch(e){console.error('Failed to process vote.',e.message);}
 }
