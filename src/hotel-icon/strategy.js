@@ -68,7 +68,7 @@ export function openHotelStrategies(db,{runtime,notify=false,now=()=>Math.floor(
   }
   function handle({text,quoted='',role,actor,id,imageValue}){
     const inquiry=decisionQuestion(text);
-    if(inquiry && !hasPlanRef(quoted) && !hasPlanRef(text)) return inquiry.error??explainDecision(db,inquiry,now());
+    if(inquiry && !hasPlanRef(quoted) && !hasPlanRef(text)) return inquiry.error??explainDecision(db,inquiry,now(),runtime);
     if(!isHotelInput(text,quoted)) return null;
     const ids=[...new Set((text+' '+quoted).match(reference)??[])];
     if(ids.length>1) return '请引用唯一一条 Hotel ICON 策略。';

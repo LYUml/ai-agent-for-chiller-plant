@@ -1,3 +1,5 @@
+import {readFileSync} from 'node:fs';
+import {join} from 'node:path';
 import {equipment,smallAlias,largeAlias,canonicalDevices} from '../mention.js';
 import {transition,hkt,fresh,hour,number} from './history.js';
 
@@ -6,12 +8,16 @@ const demand=/[开開停加減减起轉转]|投[入用]|行|冷量|[负負]荷|\
 
 export function decisionQuestion(text){
   const phrase=canonicalDevices(text);
-  if(!question.test(phrase)) return null;
-  if(!demand.test(phrase) && !smallAlias.test(phrase) && !largeAlias.test(phrase)) return null;
+  const feasibility=/(?:可以|能不能|能否|可否|得唔得|可唔可以|\b(?:can we|could we|is it possible)\b)/iu.test(phrase) &&
+    /(?:[转轉换換]|[单單][开開]|只[开開]|[运運]行|\b(?:switch|swap|run)\b)/iu.test(phrase) &&
+    /[嗎吗?？]|能不能|能否|得唔得|可唔可以|\b(?:can we|could we|is it possible)\b/iu.test(phrase);
+  const general=/(?:推荐|推薦|建[议議]|策略|咁[样樣]行|[这這][样樣][运運]行|recommend|strategy)/iu.test(phrase);
+  if(!feasibility && !question.test(phrase)) return null;
+  if(!general && !feasibility && !demand.test(phrase) && !smallAlias.test(phrase) && !largeAlias.test(phrase)) return null;
   if(/(?:CT|CWP|SCHWP|PCHWP)\d/i.test(phrase)) return null;
   const small=smallAlias.test(phrase),large=largeAlias.test(phrase);
   const specified=phrase.match(/WCC[1-4](?!\d)/g)??[];
-  if(!small && !large && !specified.length) return null;
+  if(!general && !small && !large && !specified.length) return null;
   const day=phrase.match(/\d{4}-\d{2}-\d{2}/)?.[0];
   const time=phrase.match(/\b([0-2]?\d):([0-5]\d)\b/);
   if((small && large) || (specified.length && (small || large) &&
@@ -19,6 +25,13 @@ export function decisionQuestion(text){
     return {error:'请明确要问哪台机组。小机是 WCC4，大机是 WCC1–3。'};
   const names=specified.length?[...new Set(specified)]:small?equipment.WCC.small:large?equipment.WCC.large:[];
   const english=!/\p{Script=Han}/u.test(phrase);
+  if(feasibility){
+    if(day || time || /明天|聽日|听日|明晚|tomorrow/i.test(phrase))
+      return {error:english?'Please specify now or tonight for a capacity comparison.':'当前冷量比较支持现在或今晚，请明确时段。'};
+    const tonight=/今晚|今天晚上|今日晚上|夜晚|tonight|this evening/i.test(phrase);
+    const target=specified.at(-1)??(small?equipment.WCC.small[0]:null);
+    return {feasibility:true,english,tonight,target};
+  }
   const stop=/停|[关關]|熄|\bstop(?:ped)?\b/iu.test(phrase);
   return {names,stop,small,large,english,day,minute:time?Number(time[1])*60+Number(time[2]):null,
     offset:/昨日|昨天|琴日|尋日|寻日|yesterday/i.test(phrase)?-1:/聽日|听日|明天|tomorrow/i.test(phrase)?1:0};
@@ -47,7 +60,8 @@ export function policyReason(row,english=false){
   return reasons[reason]?.[Number(english)] ?? reason ?? (english?'Reason unavailable':'未保存分档原因');
 }
 
-export function explainDecision(db,query,now){
+export function explainDecision(db,query,now,runtime){
+  if(query.feasibility) return assessFeasibility(query,now,runtime);
   const {english,names,offset,minute}=query;
   const say=(zh,en)=>english?en:zh;
   const date=query.day??hkt(now+offset*24*hour).slice(0,10);
@@ -69,7 +83,7 @@ export function explainDecision(db,query,now){
   const changes=decisions.filter(r=>transition(r)[mode].some(name=>names.includes(name)));
   const lines=[heading];
   const action=say(query.stop?'停机':'加开',mode);
-  if(!changes.length)
+  if(names.length && !changes.length)
     lines.push(say('该时段的记录未见'+action+'建议。','No '+action+' recommendation recorded in this period.'));
   const latest=decisions.at(-1);
   const relevant=changes.at(-1)??latest;
@@ -93,4 +107,41 @@ export function explainDecision(db,query,now){
   if(changes.length && !query.stop && names.some(n=>relevant.recommended_on.includes(n)&&!observed.actual_on.includes(n)))
     lines.push(say('现场未运行的原因，现有记录无法确认。','The records do not establish why the equipment was off.'));
   return lines.join('\n');
+}
+
+// Compare the requested single-unit scenario with a bounded, complete forecast.
+// This is a capacity comparison, never a command or dispatch approval.
+function assessFeasibility(query,now,runtime){
+  const say=(zh,en)=>query.english?en:zh;
+  if(!query.target) return say('请写明目标机组编号。','Which chiller is the target?');
+  let record;
+  try{record=JSON.parse(readFileSync(join(runtime,'last_command.json'),'utf8'));}
+  catch{return say('缺少预测记录，无法判断。','Forecast unavailable.');}
+  if(!Number.isSafeInteger(record?.ts) || !Array.isArray(record.load_pred_24h_times_utc) ||
+     !Array.isArray(record.load_pred_24h_seq_kw)) return say('预测数据不完整。','Incomplete forecast data.');
+  const source=hkt(record.ts)+' HKT';
+  if(!fresh(record.ts,now)) return source+say(' 的预测已过期，需重新核对。',' forecast is stale.');
+  const midnight=Date.parse(hkt(now).slice(0,10)+'T00:00:00+08:00')/1000;
+  const start=query.tonight?Math.max(now,midnight+18*hour):now;
+  const end=query.tonight?midnight+24*hour:now+2*hour;
+  const times=record.load_pred_24h_times_utc??[];
+  const values=record.load_pred_24h_seq_kw??[];
+  const samples=times.map((t,i)=>({ts:Date.parse(t)/1000,kw:values[i]})).filter(p=>p.ts>=start && p.ts<end);
+  if(!samples.length || samples[0].ts-start>901 || end-samples.at(-1).ts>901 ||
+     samples.some((p,i)=>!Number.isFinite(p.kw)||p.kw<=0||(i && Math.abs(p.ts-samples[i-1].ts-900)>1)))
+    return source+say(' 的预测未完整覆盖所问时段，无法判断。',' forecast does not cover this interval.');
+  const target=query.target;
+  const cap=equipment.WCC.nominalKw[target];
+  const loads=samples.map(s=>s.kw);
+  const peak=Math.max(...loads);
+  const interval=hkt(start).slice(11,16)+'–'+(end===midnight+24*hour?'24:00':hkt(end).slice(11,16));
+  const conclusion=peak>cap
+    ?say('若只运行 '+target+'，预计冷量不足。','Running '+target+' alone would not cover the forecast peak.')
+    :say('若只运行 '+target+'，预测峰值在配置容量内，实际可用冷量仍待核实。',
+      'The forecast fits the configured capacity of '+target+' alone. Actual availability needs verification.');
+  return [conclusion,source+' · '+interval+say(' 预测冷负荷 ',' forecast load ')+
+    Math.round(Math.min(...loads))+'–'+Math.round(peak)+' kW',
+    target+say(' 配置制冷量 ',' configured capacity ')+cap+' kW',
+    say('本次策略建议 ','Recommendation: ')+(record.recommended_on?.join('＋')||say('缺测','unavailable'))+
+    say('，现场记录 ','. Observed: ')+(record.actual_on?.join('＋')||say('缺测','unavailable'))].join('\n');
 }

@@ -82,3 +82,35 @@ test('网络短断后只补答新问题，重复同步只发送一次',async t=>
   assert.equal(plant.pendingReplies()[0].id,'delivery:chat:new');
   assert.match(plant.pendingReplies()[0].body,/WCC4.*\n.*没有策略记录/);
 });
+
+test('现场未写机号的原因提问和晚间可行性询问直接回依据',async t=>{
+  const runtime=mkdtempSync(join(tmpdir(),'night-plan-'));
+  t.after(()=>rmSync(runtime,{recursive:true,force:true}));
+  const now=Date.parse('2026-12-02T16:02:06+08:00')/1000;
+  const row={ts:now,actual_on:['WCC2'],recommended_on:['WCC2','WCC4'],staging_reason:'upshift_mild_weather_immediate'};
+  const forecast={...row,
+    load_pred_24h_times_utc:Array.from({length:96},(_,i)=>new Date((now+(i+1)*900)*1000).toISOString()),
+    load_pred_24h_seq_kw:Array(96).fill(2100)};
+  const path=join(runtime,'last_command.json');
+  writeFileSync(path,JSON.stringify(forecast));
+  writeFileSync(join(runtime,'recommendation_history.jsonl'),JSON.stringify(row)+'\n');
+  const plant=createPlant(':memory:',new Set(),{live:true,hotelIcon:{runtime,now:()=>now}});
+  plant.refreshHotel();
+  let n=0;
+  async function ask(body){
+    const id=String(++n);
+    await handleIncoming({type:'chat',from:'g',author:'a',id:{_serialized:id},body},
+      {plant,group:'g',aiEnabled:true,enqueueReply:true});
+    return plant.pendingReplies().find(r=>r.id==='delivery:chat:'+id)?.body;
+  }
+  assert.match(await ask('为什么你推荐今天这样运行'),/WCC2＋WCC4/);
+  for(const q of ['今天晚上可以转成wcc4运行吗','今天晚上可以由wcc2转成wcc4运行吗','今晚可唔可以由CH2轉CH4行？']){
+    const answer=await ask(q);
+    assert.match(answer,/只运行 WCC4，预计冷量不足/);
+    assert.match(answer,/18:00–24:00/);
+  }
+  assert.match(await ask('Can we switch from CH2 to CH4 tonight?'),/WCC4 alone/);
+  forecast.load_pred_24h_seq_kw[10]=null;
+  writeFileSync(path,JSON.stringify(forecast));
+  assert.match(await ask('今晚可以转成WCC4运行吗'),/未完整覆盖/);
+});

@@ -12,7 +12,13 @@
       "WCC3"
     ],
     "smallAlias": "[小細细](?:冷)?[機机]|small (?:unit|chiller)",
-    "largeAlias": "大(?:冷)?[機机]|(?:large|big) (?:unit|chiller)"
+    "largeAlias": "大(?:冷)?[機机]|(?:large|big) (?:unit|chiller)",
+    "nominalKw": {
+      "WCC1": 2462,
+      "WCC2": 2462,
+      "WCC3": 2462,
+      "WCC4": 1055
+    }
   },
   "CT": {
     "name": "冷却塔",
