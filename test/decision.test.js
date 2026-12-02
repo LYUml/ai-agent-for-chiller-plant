@@ -80,7 +80,7 @@ test('网络短断后只补答新问题，重复同步只发送一次',async t=>
   await recoverQuestions(plant,messages,since,handle,since+60);
   assert.equal(plant.pendingReplies().length,1);
   assert.equal(plant.pendingReplies()[0].id,'delivery:chat:new');
-  assert.match(plant.pendingReplies()[0].body,/WCC4.*\n.*没有策略记录/);
+  assert.match(plant.pendingReplies()[0].body,/WCC4.*没有策略记录/);
 });
 
 test('现场未写机号的原因提问和晚间可行性询问直接回依据',async t=>{

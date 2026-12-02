@@ -9,12 +9,16 @@ export function nextRequestId(db,created,action,move,previousId){
       ? previousId.slice(0,revision.index)+'-R'+(Number(revision[1])+1)
       : previousId+'-R2';
   }
+  const event=move?move.kind+'-SW':action==='启动'?'WCC-ON':action==='停止'?'WCC-OFF':action;
+  return allocateId(created,event,db.prepare('SELECT 1 FROM ops WHERE id=?'));
+}
+
+// Callers hold the group write transaction until the new record has been saved.
+export function allocateId(created,event,exists){
   const local=hkt(created);
   const date=local.slice(2,10).replaceAll('-','');
   const minute=local.slice(11,16).replace(':','');
-  const event=move?move.kind+'-SW':action==='启动'?'WCC-ON':action==='停止'?'WCC-OFF':action;
   const base=[event,date,minute].join('-');
-  const exists=db.prepare('SELECT 1 FROM ops WHERE id=?');
   let id=base;
   for(let count=2;exists.get(id);count++){
     id=base+'-'+String(count).padStart(2,'0');

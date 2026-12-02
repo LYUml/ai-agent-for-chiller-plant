@@ -81,32 +81,44 @@ export function explainDecision(db,query,now,runtime){
   const decisions=valid.filter(r=>r.decision_kind!=='hold');
   const mode=query.stop?'stop':'start';
   const changes=decisions.filter(r=>transition(r)[mode].some(name=>names.includes(name)));
-  const lines=[heading];
-  const action=say(query.stop?'停机':'加开',mode);
-  if(names.length && !changes.length)
-    lines.push(say('该时段的记录未见'+action+'建议。','No '+action+' recommendation recorded in this period.'));
   const latest=decisions.at(-1);
   const relevant=changes.at(-1)??latest;
-  if(relevant){
-    const outcome=changes.length?say('最近一次'+action+'建议','Last recommendation to '+action):say('最近建议','Last recommendation');
-    lines.push(outcome+' · '+stamp(relevant)+' · '+relevant.recommended_on.join('＋'),
-      policyReason(relevant,english));
-    const metric=(value,unit)=>Number.isFinite(value)?number(value,unit):say('缺测','unavailable');
-    lines.push(say('当次负荷 ','Load ')+metric(relevant.load_kw,' kW')+say('，两小时预测峰值 ', ', forecast 2h peak ')+
-      metric(relevant.forecast_2h_peak_kw,' kW')+say('，回水 ', ', return water ')+metric(relevant.chwr_c,'°C'));
-    if(latest!==relevant && latest.recommended_on.join()!==relevant.recommended_on.join())
-      lines.push(stamp(latest)+' '+say('后续目标 ','later target ')+latest.recommended_on.join('＋')+' · '+policyReason(latest,english));
-  }else lines.push(say('此时段只有维持记录。','Only hold records in this period.'));
-  lines.push(stamp(observed)+' '+say('现场组合 ','observed ')+observed.actual_on.join('＋')+
-    (!fresh(observed.ts,now)?say('（历史快照）',' (historical)'):''));
-  if(rows.at(-1)!==observed) lines.push(say('更晚记录的组合缺测。','Later records lack equipment combinations.'));
+  if(!relevant) return heading+' · '+say('此时段只有维持记录。','Only hold records in this period.');
+  const result=explainRow(relevant,observed,english);
+  if(names.length && !changes.length)
+    result.conclusion=subject+say(' 未见'+(query.stop?'停机':'加开')+'建议。',' · No '+mode+' recommendation. ')+result.conclusion;
+  if(changes.length && english) result.conclusion='Last recommendation to '+mode+': '+result.conclusion;
+  if(latest!==relevant && latest.recommended_on.join()!==relevant.recommended_on.join())
+    result.basis+=' · '+stamp(latest)+say(' 后续目标 ',' later target ')+latest.recommended_on.join('＋')+' · '+policyReason(latest,english);
+  if(rows.at(-1)!==observed) result.basis+=say(' 更晚记录的组合缺测。',' Later combinations missing.');
+  if(!fresh(observed.ts,now)) result.source+=say('（历史快照）',' (historical)');
   for(const name of names){
     if(observed.chiller_fault?.[name]===1 || observed.chiller_available?.[name]===0)
-      lines.push(name+say(' 当次记录为故障或不可用。',' marked faulty or unavailable at that time.'));
+      result.basis+=' '+name+say(' 当次记录为故障或不可用。',' marked faulty or unavailable.');
   }
   if(changes.length && !query.stop && names.some(n=>relevant.recommended_on.includes(n)&&!observed.actual_on.includes(n)))
-    lines.push(say('现场未运行的原因，现有记录无法确认。','The records do not establish why the equipment was off.'));
-  return lines.join('\n');
+    result.conclusion+=say('现场未运行的原因，现有记录无法确认。',' The records do not establish why the equipment was off.');
+  return result;
+}
+
+const kw=n=>Math.round(n).toLocaleString('en-US');
+export function explainRow(row,observed=row,english=false){
+  const say=(zh,en)=>english?en:zh;
+  const goal=row.recommended_on?.join('＋')||say('缺测','unknown');
+  const actual=observed.actual_on?.join('＋')||say('缺测','unknown');
+  const change=transition(row);
+  const additions=change.start.map(name=>equipment.WCC.small.includes(name)?'小机 '+name:name);
+  const actions=[additions.length?'加开 '+additions.join('、'):null,change.stop.length?'停用 '+change.stop.join('、'):null].filter(Boolean);
+  const stamp=observed.ts===row.ts?'':hkt(observed.ts)+' ';
+  const conclusion=say('建议组合 '+goal+(actions.length?'（'+actions.join('，')+'）':'')+'。'+stamp+'现场记录 '+actual+'。',
+    'Recommended '+goal+'. '+stamp+'Observed '+actual+'.');
+  const power=value=>Number.isFinite(value)?kw(value)+' kW':say('缺测','unavailable');
+  const basis=[say('冷负荷 ','Load ')+power(row.load_kw),say('未来两小时预测峰值 ','2h forecast peak ')+power(row.forecast_2h_peak_kw),
+    say('回水 ','Return water ')+(Number.isFinite(row.chwr_c)?number(row.chwr_c,'°C'):say('缺测','unavailable')),
+    policyReason(row,english)].join(' · ');
+  const source=say('Hotel ICON 现场点位、负荷预测及机组分档规则','Hotel ICON telemetry, forecast and staging policy')+' · '+hkt(row.ts)+' HKT';
+  const inputs=say('峰值取自该次策略保存的两小时预测。冷负荷和回水取自当次现场记录。','The two-hour peak comes from the saved decision. Load and return water come from site readings.');
+  return {conclusion,basis,source,detail:{inputs,plan:row.id,observation:observed.id,model:row.prediction_source}};
 }
 
 // Compare the requested single-unit scenario with a bounded, complete forecast.
@@ -139,9 +151,16 @@ function assessFeasibility(query,now,runtime){
     ?say('若只运行 '+target+'，预计冷量不足。','Running '+target+' alone would not cover the forecast peak.')
     :say('若只运行 '+target+'，预测峰值在配置容量内，实际可用冷量仍待核实。',
       'The forecast fits the configured capacity of '+target+' alone. Actual availability needs verification.');
-  return [conclusion,source+' · '+interval+say(' 预测冷负荷 ',' forecast load ')+
-    Math.round(Math.min(...loads))+'–'+Math.round(peak)+' kW',
-    target+say(' 配置制冷量 ',' configured capacity ')+cap+' kW',
-    say('本次策略建议 ','Recommendation: ')+(record.recommended_on?.join('＋')||say('缺测','unavailable'))+
-    say('，现场记录 ','. Observed: ')+(record.actual_on?.join('＋')||say('缺测','unavailable'))].join('\n');
+  const basis=interval+say(' 预测冷负荷 ',' forecast load ')+kw(Math.min(...loads))+'–'+kw(peak)+' kW · '+
+    target+say(' 配置制冷量 ',' configured capacity ')+kw(cap)+' kW';
+  const features=record.load_pred_24h_input?.feature_columns??[];
+  const load=features.some(k=>k.startsWith('load_lag_'));
+  const weather=record.weather_source==='hko_ocf_forecast' && features.some(k=>k.startsWith('temp_'));
+  const inputs=(load?say('输入包括现场历史冷负荷。','Inputs include historical site load. '):'')+
+    (weather?say('天气输入来自香港天文台预报。','Weather inputs came from the Hong Kong Observatory. '):'')+
+    say('取该次 24 小时预测中 '+interval+' 的 '+samples.length+' 个 15 分钟样本，与机组容量表对比。',
+    'Compared '+samples.length+' quarter-hour samples in '+interval+' with configured capacity.');
+  return {conclusion,basis,
+    source:say('Hotel ICON 24 小时负荷预测及机组容量表','Hotel ICON 24h forecast and capacity table')+' · '+source,
+    detail:{inputs,samples,target,cap,model:record.prediction_24h_source,weather:record.weather_source,ts:record.ts}};
 }

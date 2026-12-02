@@ -9,3 +9,6 @@ __pycache__/
 .venv/
 .promptfoo/
 .influx.env
+integrations/hotel_icon/**/runtime/
+integrations/hotel_icon/**/*.pkl
+integrations/hotel_icon/**/*.xlsx

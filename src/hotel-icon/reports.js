@@ -44,7 +44,7 @@ export function operationalReport(runtime,text){
     return title+(c?.valid?'大堂 '+number(c.lobby_c,'°C')+'，休息室 '+number(c.lounge_c,'°C')+'，判定 '+c.status:'缺少两个区域的有效室温序列。');
   }
   const policy=row.chiller_staging_policy;
-  return title+'下一小时预测序列（kW）：'+(Array.isArray(row.load_pred_seq_kw)?row.load_pred_seq_kw.map(v=>number(v)).join('、'):'缺测')+'（'+(row.prediction_source??'来源未知')+'）\n实测 '+number(row.load_kw,' kW')+'，未来两小时峰值 '+number(policy?.forecast_2h_peak_kw,' kW')+
+  return title+'下一小时预测序列（kW）：'+(Array.isArray(row.load_pred_seq_kw)?row.load_pred_seq_kw.map(v=>number(v)).join('、'):'缺测')+'\n实测 '+number(row.load_kw,' kW')+'，未来两小时峰值 '+number(policy?.forecast_2h_peak_kw,' kW')+
     '，24 小时预测峰值 '+number(row.load_pred_24h_peak_kw,' kW')+'。'+
     (text==='策略依据'?' 分档原因：'+(policy?.reason??policy?.period??'未记录'):'');
 }

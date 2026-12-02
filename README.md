@@ -91,9 +91,53 @@ npm run hotel -- towers
 npm run hotel -- replay 最新策略
 ```
 
-已导入点表并配置 Python 和 InfluxDB 时，连接群后会自动刷新分析数据。可在 `.env` 用 `HOTEL_ICON_ANALYTICS=0` 关闭或用 `1` 显式开启。推荐按小时计算，告警和冷却塔按十分钟窗口检查。窗口内成功的调度任务会去重。设 `HOTEL_ICON_NOTIFY=1` 开启新建议的主动群提醒。未开启时仍可主动查询和回复。也可以让 `HOTEL_ICON_RUNTIME` 指向已有后端的运行目录，从那里读取新记录；已有计算进程时保持本项目的调度关闭。
+已导入点表并配置 Python 和 InfluxDB 时，连接群后会自动刷新分析数据。可在 `.env` 用 `HOTEL_ICON_ANALYTICS=0` 关闭或用 `1` 显式开启。推荐按小时计算，告警和冷却塔按十分钟窗口检查。窗口内成功的调度任务会去重。`HOTEL_ICON_NOTIFY=1` 可设置新群默认开启提醒。群内保存的开关优先。未开启时仍可主动查询和回复。也可以让 `HOTEL_ICON_RUNTIME` 指向已有后端的运行目录，从那里读取新记录；已有计算进程时保持本项目的调度关闭。
 
 要接入已有节能日报，运行 `npm run hotel -- savings --date YYYY-MM-DD --report-dir /path/to/day-output`。接受师姐产出的汇总 CSV、自检表、两张报告图和同日工作簿。缺少完整报告时群助手会显示待复核。交接包没有生成原始节能核算表所需的完整计算程序。
+
+### 编号解释与主动提醒
+
+冷量对比用 `WCC-CAP`，策略解释用 `WCC-WHY`。正文为 `[编号] [结论] [依据] [来源]`。编号显示香港回复时间，来源行显示数据时间。引用回复「预测哪里来的」会从群数据库恢复当时的证据和预测时段。解释编号不接受操作审批。
+
+在已配置的群里发 `查看提醒`。审批员可发 `开启全部提醒`、`关闭转机提醒` 或 `开启水温提醒` 等。用 `转机建议`、`水温建议` 可按需查询。服务只主动通知新增且有效的小时建议。首批历史数据静默导入。
+
+| 消息 | 群内反馈 |
+| --- | --- |
+| `WCC-ADV` | 提示当前组合、目标组合、待开和待停机组。回复 `已开WCC4`、`转机完成` 或引用询问 `进度` |
+| `CHW-ADV` | 提示当前记录、建议值和适用机组。回复 `WCC2 已改 7.5`、`全部已改7.5` 或引用建议发仪表照片 |
+
+同一小时同目标去重。仍待反馈时，下一个有效小时提醒。目标已达到、建议被拒绝或转机期间暂缓调温时，相应提醒停止。收到、批准、报称完成和点位吻合分开记录。群内确认不向现场发令。
+
+### 独立后台工具
+
+运行 `npm run hotel -- tools list` 列出入口，`npm run hotel -- tools 名称 --help` 查看参数。工具使用私有工作目录 `data/hotel-tools/`。文件参数建议使用绝对路径。候选模型、报表、日志与群助手的在线资料分开保存。
+
+| 用途 | 工具 |
+| --- | --- |
+| 小时建议、24 小时预测和节能日报邮件 | `recommendation-mail`、`forecast-mail`、`savings-mail` |
+| 设备故障、告警规则和冷却塔 | `alarms`、`alarm-runner`、`tower-monitor`、`legacy-alarms`、`legacy-alarm-runner` |
+| 运维 | `hourly`、`periodic`、`zones`、`return-temperature`、`simulate-preview` |
+| 训练、持续学习和回测 | `train`、`load-history`、`acl`、`acl-online`、`acl-hybrid`、`acl-history`、`acl-update`、`benchmark`、`acl-scheduler` |
+| 只读容量分析和时段记录 | `capacity`、`capacity-report`、`water-log` |
+| macOS 任务预览 | `acl-agent`、`capacity-agent`、`savings-agent` |
+
+```sh
+npm run hotel -- tools recommendation-mail
+npm run hotel -- tools forecast-mail
+npm run hotel -- tools savings-mail --date 2026-12-01 --result-dir /path/to/audited-day
+npm run hotel -- tools alarms
+npm run hotel -- tools acl-scheduler --once
+npm run hotel -- tools capacity --dry-run
+npm run hotel -- tools train --local-csv /path/to/load.csv --skip-influx
+```
+
+邮件默认生成预览，正文带编号，图表和附件保存在 `data/hotel-tools/previews/*.eml`。需要发送时，配置本机的 `HOTELICON_SMTP_HOST`、`HOTELICON_SMTP_PORT`、`HOTELICON_SMTP_USER`、`HOTELICON_SMTP_PASSWORD`、`HOTELICON_EMAIL_FROM` 和对应收件人，再使用 `--send`。建议、预测、冷却塔分别用 `HOTELICON_EMAIL_TO`、`HOTELICON_24H_EMAIL_TO`、`HOTELICON_CT_EMAIL_TO`。节能日报支持个人与普通收件人分组。独立调度器使用自己的环境配置。日报任务用 `HOTELICON_SAVINGS_SEND=1` 开启邮件发送。
+
+新版告警采用现场 CE 规则，持续同一故障最多邮件通知三次。小时策略的主动提醒按群配置。各后台任务默认独立运行，不会自动安装系统服务。
+
+本机分析调度启用时，明确报出且已覆盖当前全部运行机组的一致水温可同步至该群私有时段工作簿及配置副本。也可运行 `npm run hotel -- tools water-log`。同步依赖交接脚本和 `@oai/artifact-tool`，可通过 `HOTELICON_ARTIFACT_TOOL_MODULE_PATH` 指定模块目录。容量分析优先读取同步后的副本；机组切换中和无明确设定值的反馈仅保留在群数据库。
+
+交接包缺少 `run_daily_audited_savings.py` 和 `influx_point_map.csv`。已有日报可直接审核；外部核算程序通过 `HOTELICON_DAILY_SAVINGS_CALCULATION_COMMAND` 接入。无点表时只生成逻辑指令预览。训练使用 Date、Time 及冷负荷列，可用 `--local-load-col` 指定列名。
 
 ## Run the local demo
 

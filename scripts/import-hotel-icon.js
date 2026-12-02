@@ -1,4 +1,4 @@
-import {copyFileSync, existsSync, mkdirSync, linkSync, mkdtempSync, rmSync} from 'node:fs';
+import {copyFileSync, readdirSync, existsSync, mkdirSync, linkSync, mkdtempSync, rmSync} from 'node:fs';
 import {resolve, join} from 'node:path';
 import {dataDirectory} from '../src/storage.js';
 
@@ -13,6 +13,20 @@ mkdirSync(destination,{recursive:true,mode:0o700});
 if(existsSync(program)){
   const assets=join(dataDirectory,'hotel-icon-assets');
   mkdirSync(assets,{recursive:true,mode:0o700});
+  // Archive earlier model versions privately for rollback without activating them.
+  const models=join(program,'models');
+  for(const name of readdirSync(models,{recursive:true})){
+    if(!name.includes('.pkl') || /^XGB_(1h_4pts|24h_96pts)_Load_Forecast_HK\.pkl$/.test(name)) continue;
+    const copy=join(assets,'model-archive',name);
+    mkdirSync(join(copy,'..'),{recursive:true,mode:0o700});
+    if(!existsSync(copy)) copyFileSync(join(models,name),copy,1);
+  }
+  for(const [name,input] of [
+    ['control_period_log.xlsx',join(source,'../../control_effect_analysis/control_period_log.xlsx')],
+    ['online_config.json',join(source,'online_config.json')]
+  ]){
+    if(existsSync(input) && !existsSync(join(assets,name))) copyFileSync(input,join(assets,name),1);
+  }
   for(const name of ['required_point.xlsx','models/XGB_1h_4pts_Load_Forecast_HK.pkl','models/XGB_24h_96pts_Load_Forecast_HK.pkl']){
     const output=join(assets,name.split('/').at(-1));
     if(existsSync(output)) continue;

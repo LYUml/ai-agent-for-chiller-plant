@@ -98,7 +98,7 @@ client.on('ready',async()=>{
   void checkConnection();
   const localAnalytics=!process.env.HOTEL_ICON_RUNTIME && existsSync(join(dataDirectory,'hotel-icon-assets','required_point.xlsx')) &&
     existsSync(new URL('../.influx.env',import.meta.url)) && (process.env.HOTEL_ICON_PYTHON || existsSync(new URL('../.venv/bin/python',import.meta.url)));
-  if((process.env.HOTEL_ICON_ANALYTICS??(localAnalytics?'1':'0'))==='1') stopAnalytics=startHotelAnalytics();
+  if((process.env.HOTEL_ICON_ANALYTICS??(localAnalytics?'1':'0'))==='1') stopAnalytics=startHotelAnalytics(group,plant);
 });
 // WhatsApp can sync a phone message without a new-message event after a network gap.
 async function checkConnection(){
@@ -175,6 +175,12 @@ function drainReplies(){
       return deliver(body,(content,options)=>sendGroup(content,{...options,quotedMessageId:quote}),quote);
     }
     if(id.startsWith('resume:') || id.startsWith('start-check:')) return deliver(body);
+    if(id.startsWith('notice:')){
+      return sendGroup(body).then(sent=>{
+        plant.rememberOutgoing(sent.id._serialized,id);
+        plant.updateReceipt(sent.id._serialized,sent.ack);
+      });
+    }
     if(id.startsWith('strategy:')) return deliver(body,sendStrategy);
     const quote=id.match(/^(?:poll|mode|expired-mode|delivery:[^:]+):(.+)$/)?.[1];
     const send=content=>sendGroup(content,quote?{quotedMessageId:quote,ignoreQuoteErrors:true}:undefined);

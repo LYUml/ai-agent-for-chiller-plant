@@ -2,17 +2,25 @@ import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 
 const project=fileURLToPath(new URL('../../',import.meta.url));
-export function startHotelAnalytics(){
+export function startHotelAnalytics(group,plant){
+  let syncedWater=0;
   const children=new Map();
   const run=()=>{
-    for(const task of ['recommend','warnings','towers']){
+    const jobs=['recommend','warnings','towers'];
+    const water=plant.waterSequence();
+    if(water>syncedWater) jobs.push('water-log');
+    for(const task of jobs){
       if(children.has(task)) continue;
-      const child=spawn(process.execPath,['--env-file-if-exists=.env','--env-file-if-exists=.influx.env','scripts/hotel-icon.js',task,'--scheduled'],{
-        cwd:project,stdio:['ignore','inherit','inherit'],detached:true
+      const args=task==='water-log'?['tools',task]:[task,'--scheduled'];
+      const child=spawn(process.execPath,['--env-file-if-exists=.env','--env-file-if-exists=.influx.env','scripts/hotel-icon.js',...args],{
+        cwd:project,env:{...process.env,TEST_GROUP_ID:group},stdio:['ignore','inherit','inherit'],detached:true
       });
       children.set(task,child);
       child.on('error',e=>console.error('Hotel ICON '+task,e.message));
-      child.on('close',()=>children.delete(task));
+      child.on('close',code=>{
+        if(task==='water-log' && code===0) syncedWater=water;
+        children.delete(task);
+      });
     }
   };
   run();

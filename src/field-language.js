@@ -101,7 +101,7 @@ const reportNames={'load forecast':'负荷预测','forecast accuracy':'预测误
   '該模式':'改模式','该模式':'改模式','負荷預測':'负荷预测','預測誤差':'预测误差','冷卻塔狀態':'冷却塔状态','冷卻塔':'冷却塔','泵輪換':'泵轮换','策略依據':'策略依据','回路水溫':'回路水温','告警狀態':'告警状态','策略進度':'策略进度'};
 export function reportAlias(text){
   const key=text.trim().toLowerCase().replace(/[？?。!！]+$/u,'');
-  const legacy=key.match(/^(?:查(?:询|詢)?\s*|[历歷]史策略\s*)?#?CHILLER-(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)$/i);
+  const legacy=key.match(/^(?:查(?:询|詢)?\s*|[历歷]史策略\s*)?#?(?:CHILLER|CHW)-(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)$/i);
   if(legacy) return '历史策略 '+legacy.slice(1,4).join('-')+' '+legacy.slice(4).join(':');
   return Object.hasOwn(reportNames,key)?reportNames[key]:text.replace(/^歷史策略/u,'历史策略').replace(/^節能日報/u,'节能日报');
 }

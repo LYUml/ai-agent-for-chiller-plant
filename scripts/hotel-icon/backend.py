@@ -61,6 +61,8 @@ def calculate(runtime, options, assets):
                                 else "hourly" if any(n.startswith("Hourly: decision") for n in notes)
                                 else "unknown")
         row["command_notes"] = notes
+        for key in ("chwst_action_deferred_for_chiller", "prediction_source", "prediction_24h_source", "weather_source"):
+            row[key] = record.get(key)
         row["chiller_fault"] = record.get("chiller_fault")
         row["chiller_available"] = record.get("chiller_available")
         row["staging_reason"] = policy.get("reason")
@@ -105,18 +107,26 @@ def towers(runtime, options):
 
 
 def warnings(source, runtime, options):
-    from warning.influx_reader import WarningInfluxReader, fetch_warning_point_history_from_influx
-    from warning.rules import evaluate_warning_rules
-    from warning.state import load_warning_state, update_warning_state
+    # Use the handoff's current CE-based rules for the group and the standalone runner.
+    root = source.parent/"hotel_icon_warning"
+    sys.path.insert(0, str(root))
+    from warning_engine.config import load_warning_engine_config
+    from warning_engine.mapper import map_raw_history_to_canonical
+    from warning_engine.rule_engine import evaluate_rules
+    from warning_engine.run_check import load_raw_history_for_cli, load_expected_context_for_cli
+    from warning_engine.state import load_state, update_state
 
-    config = json.loads((source/"warning/default_config.json").read_text())
-    reader = WarningInfluxReader(base_url=options["url"], token=options["token"], bucket=options["bucket"], org=options["org"])
+    for key, value in options.items():
+        os.environ["HOTELICON_INFLUX_"+key.upper()] = value
+    path = root/"warning_config.json"
+    config = load_warning_engine_config(path)
     end = dt.datetime.now(dt.timezone.utc)
-    readings = fetch_warning_point_history_from_influx(reader=reader, config=config, start_utc="-90m", stop_utc="now()",
-                                                       measurement=options["measurement"], point_source="field")
-    events = evaluate_warning_rules(readings, config, now_utc=end)
+    args = dict(config_json=path, now_utc=end, influx_token=options["token"])
+    raw = load_raw_history_for_cli(point_history_csv=None,from_influx=True,history_minutes=None,**args)
+    expected = load_expected_context_for_cli(**args)
+    events = evaluate_rules(map_raw_history_to_canonical(raw,config),config.rules,now_utc=end,expected_context=expected)
     file = runtime/"warning_state.json"
-    state, _ = update_warning_state(previous_state=load_warning_state(file), active_events=events, now_utc=end)
+    state, _ = update_state(load_state(file),events,now_utc=end,repeat_interval_minutes=60,record_notification=False)
     state["checked_utc"] = end.isoformat()
     save(file, state)
     print("Warning check saved:", state["checked_utc"])

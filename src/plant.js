@@ -241,6 +241,10 @@ export function createPlant(path = ':memory:', secondApproval = new Set(), {live
     if(!plan && !move && !/^(确认|拒绝|修改|改成|为什么|暂缓|先别|已经手动|收到|可以)/.test(body)) return null;
     if(body==='收到') return null;
     if(!op) return '请引用对应操作消息或附上唯一操作编号。';
+    if(body.startsWith('为什么') && hotel){
+      const kind=previousMove?.kind??(oldPlan?family(oldPlan.steps[0].device):'WCC');
+      return hotel.explainOperation(op,operationLabel(op),kind);
+    }
     if(body.startsWith('为什么')) return op.id+' 的记录依据：'+op.reason+(op.source_strategy?'（来源策略：'+op.source_strategy+'）':'');
     if(role==='viewer') return '处理此操作需要操作权限或审批权限。';
     if(['确认','拒绝'].includes(body) && !mayDecide(op.id,actor,role))
@@ -376,6 +380,8 @@ export function createPlant(path = ':memory:', secondApproval = new Set(), {live
       }
     },
     hotelEnabled:Boolean(hotel),
+    waterSequence:()=>hotel?get('SELECT coalesce(max(rowid),0) n FROM water_reports').n:0,
+    pendingFeedback:text=>hotel?.pendingFeedback(text),
     refreshHotel:()=>hotel?.refresh(),
     linkState(state){
       run(`INSERT INTO group_link VALUES(1,unixepoch(),unixepoch(),?)

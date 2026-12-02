@@ -61,7 +61,7 @@ export function refreshHistory(db,runtime,onNew){
             invalid++;continue;
           }
           const id='H'+row.ts+'-'+createHash('sha256').update(line.trim()).digest('hex').slice(0,10);
-          if(insert.run(id,row.ts,line).changes && (!newest || row.ts>=newest.ts)) newest={...row,id};
+          if(insert.run(id,row.ts,line).changes && row.decision_kind!=='hold' && (!newest || row.ts>=newest.ts)) newest={...row,id};
         }
         offset+=end+1;
       }

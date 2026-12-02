@@ -103,7 +103,7 @@ export async function handleIncoming(m,{plant,group,selfIds=[],enqueueReply=fals
     if(text===null && !/[@＠]/u.test(body) && (proposalQuote || hasPlanRef(planQuote))){
       text=body;
     }
-    if(text===null && plant.hotelEnabled && !/[@＠]/u.test(body) && decisionQuestion(body)) text=body;
+    if(text===null && plant.hotelEnabled && !/[@＠]/u.test(body) && (isHotelInput(body) || (!q && plant.pendingFeedback(body)))) text=body;
     if(text===null && !q && !/[@＠]/u.test(body)){
       const command=normalizeCommand(body);
       const input=fieldInput(command);
@@ -133,7 +133,7 @@ export async function handleIncoming(m,{plant,group,selfIds=[],enqueueReply=fals
       await respond({text});
       return;
     }
-    if(plant.hotelEnabled && !proposalQuote && isHotelInput(text,planQuote)){
+    if(plant.hotelEnabled && !proposalQuote && (isHotelInput(text,planQuote) || (!q && plant.pendingFeedback(text)))){
       await respond({text,quoted:planQuote});
       return;
     }

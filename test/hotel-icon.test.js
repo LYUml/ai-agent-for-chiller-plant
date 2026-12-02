@@ -63,7 +63,7 @@ test('实际群聊入口回放、现场证据、审批、提醒、增量读取�
     return response;
   }
   const record=await ask('历史策略 2026-11-07 11:02');
-  assert.match(record,/增加容量.*\n待开 WCC1\n待停 WCC4/);
+  assert.match(record,/增加容量.*待开 WCC1.*待停 WCC4/);
   plant.rememberOutgoing('group-msg');
   assert.match(await ask('已改到 8 度？',record),/疑问句/);
   assert.match(await ask('已改到 8 度',record),/与建议设定不符/);
@@ -116,7 +116,7 @@ test('报告入口区分预测、缺测、经审核的节能报告',t=>{
     ts:1794020522,load_kw:3062,load_pred_seq_kw:[2000,2100],prediction_source:'model',
     chiller_staging_policy:{forecast_2h_peak_kw:2300},load_pred_24h_peak_kw:2900
   }));
-  assert.match(query('负荷预测'),/2026-11-07 11:02:02 HKT[\s\S]*2300 kW[\s\S]*2900 kW/);
+  assert.match(query('负荷预测'),/2300 kW.*2900 kW[\s\S]*2026-11-07 11:02:02 HKT/);
   assert.match(query('舒适度'),/缺少/);
   assert.match(query('节能日报 2026-11-07'),/尚无/);
   const report={date_key:'2026-11-07',status:'needs_review',self_check_status:'fail',saving_kwh:999};

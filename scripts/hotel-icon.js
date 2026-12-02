@@ -17,7 +17,10 @@ if(task==='replay'){
   const venv=fileURLToPath(new URL('../.venv/bin/python',import.meta.url));
   const python=process.env.HOTEL_ICON_PYTHON || (existsSync(venv)?venv:'python3');
   const program=process.env.HOTEL_ICON_PROGRAM || fileURLToPath(new URL('../integrations/hotel_icon/control_online_recommend_email',import.meta.url));
-  const child=spawnSync(python,[script,task,'--runtime',runtime,'--program',program,'--assets',join(dataDirectory,'hotel-icon-assets'),...args],{stdio:'inherit',
+  const entry=task==='tools'
+    ? [fileURLToPath(new URL('./hotel-icon/tools.py',import.meta.url)),...args]
+    : [script,task,'--runtime',runtime,'--program',program,'--assets',join(dataDirectory,'hotel-icon-assets'),...args];
+  const child=spawnSync(python,entry,{stdio:'inherit',
     env:{...process.env,DYLD_FALLBACK_LIBRARY_PATH:[join(venv,'../../lib'),process.env.DYLD_FALLBACK_LIBRARY_PATH].filter(Boolean).join(':')} });
   if(child.error) throw child.error;
   process.exitCode=child.status??1;

@@ -67,7 +67,18 @@ def _run_online_module() -> Any:
 
 
 def _estimate_wet_bulb_c(temp: Any, rhum: Any) -> float | None:
-    return _run_online_module().estimate_wet_bulb_c(temp, rhum)
+    # Stull (2011), Eq. 1, https://doi.org/10.1175/JAMC-D-11-0143.1
+    # Use only warm-weather, near-sea-level inputs for the Hotel ICON shadow model.
+    from math import atan, sqrt
+    try:
+        t, rh = float(temp), float(rhum)
+    except (TypeError, ValueError):
+        return None
+    if not (0 <= t <= 50 and 5 <= rh <= 99):
+        return None
+    return (t * atan(0.151977 * sqrt(rh + 8.313659)) + atan(t + rh)
+            - atan(rh - 1.676331) + 0.00391838 * rh ** 1.5 * atan(0.023101 * rh)
+            - 4.686035)
 
 
 def training_window_for_effective_date(
@@ -429,6 +440,8 @@ def merge_historical_weather(
                 "_training_datetime_utc": training_time.loc[valid_training],
             }
         ).sort_values("_training_datetime_utc")
+        left["_training_datetime_utc"] = left["_training_datetime_utc"].dt.as_unit("ns")
+        prepared_weather["_weather_datetime_utc"] = prepared_weather["_weather_datetime_utc"].dt.as_unit("ns")
         merged = pd.merge_asof(
             left,
             prepared_weather,

@@ -1,0 +1,337 @@
+{
+  "site": {
+    "id": "hotel_icon",
+    "name": "Hotel ICON"
+  },
+  "data_source": {
+    "type": "influx",
+    "history_minutes": 90,
+    "every": "1m",
+    "point_source": "field",
+    "influx_url": "",
+    "influx_org": "",
+    "influx_bucket": "",
+    "influx_token": "",
+    "measurement": "bacnet_points"
+  },
+  "expected_equipment_sources": {
+    "chiller_sequence": {
+      "enabled": true,
+      "measurement": "chiller_sequence_recommendation",
+      "history_minutes": 180,
+      "equipment": [
+        "WCC1",
+        "WCC2",
+        "WCC3",
+        "WCC4"
+      ],
+      "field_template": "{equipment}_recommended"
+    }
+  },
+  "assets": {
+    "plant": {
+      "name": "Plant",
+      "points": {
+        "chwr_temp": {
+          "source_name": "B4F-SCHWP-MRT",
+          "unit": "C"
+        }
+      }
+    },
+    "zones": [
+      {
+        "id": "guest",
+        "name": "Guest",
+        "points": {
+          "flow": {
+            "source_name": "EM1-9F-28F-GUEST-FLOWRATE",
+            "unit": "L/s"
+          },
+          "dt": {
+            "source_name": "EM1-9F-28F-GUEST-DT",
+            "unit": "C"
+          }
+        }
+      },
+      {
+        "id": "hotel",
+        "name": "Hotel",
+        "points": {
+          "flow": {
+            "source_name": "EM2-B4F-8F-HOTEL-FLOWRATE",
+            "unit": "L/s"
+          },
+          "dt": {
+            "source_name": "EM2-B4F-8F-HOTEL-DT",
+            "unit": "C"
+          }
+        }
+      },
+      {
+        "id": "school",
+        "name": "School",
+        "points": {
+          "flow": {
+            "source_name": "EM3-B4F-8F-SCHOOL-FLOWRATE",
+            "unit": "L/s"
+          },
+          "dt": {
+            "source_name": "EM3-B4F-8F-SCHOOL-DT",
+            "unit": "C"
+          }
+        }
+      }
+    ],
+    "equipment": [
+      {
+        "id": "WCC1",
+        "name": "WCC1",
+        "type": "chiller",
+        "points": {
+          "fault": {
+            "source_name": "B4F-WCC1-CE",
+            "unit": "bool"
+          },
+          "status": {
+            "source_name": "RF-WCC1-S",
+            "unit": "bool"
+          },
+          "chws_valve": {
+            "source_name": "RF-WCC1-CHWSVLVS",
+            "unit": "bool"
+          }
+        }
+      },
+      {
+        "id": "WCC2",
+        "name": "WCC2",
+        "type": "chiller",
+        "points": {
+          "fault": {
+            "source_name": "B4F-WCC2-CE",
+            "unit": "bool"
+          },
+          "status": {
+            "source_name": "RF-WCC2-S",
+            "unit": "bool"
+          },
+          "chws_valve": {
+            "source_name": "RF-WCC2-CHWSVLVS",
+            "unit": "bool"
+          }
+        }
+      },
+      {
+        "id": "WCC3",
+        "name": "WCC3",
+        "type": "chiller",
+        "points": {
+          "fault": {
+            "source_name": "B4F-WCC3-CE",
+            "unit": "bool"
+          },
+          "status": {
+            "source_name": "RF-WCC3-S",
+            "unit": "bool"
+          },
+          "chws_valve": {
+            "source_name": "RF-WCC3-CHWSVLVS",
+            "unit": "bool"
+          }
+        }
+      },
+      {
+        "id": "WCC4",
+        "name": "WCC4",
+        "type": "chiller",
+        "points": {
+          "fault": {
+            "source_name": "B4F-WCC4-CE",
+            "unit": "bool"
+          },
+          "status": {
+            "source_name": "RF-WCC4-S",
+            "unit": "bool"
+          },
+          "chws_valve": {
+            "source_name": "RF-WCC4-CHWSVLVS",
+            "unit": "bool"
+          }
+        }
+      },
+      {
+        "id": "CT1",
+        "name": "CT1",
+        "type": "cooling_tower",
+        "points": {
+          "fault": {
+            "source_name": "RF-CT1-CE",
+            "unit": "bool"
+          }
+        }
+      },
+      {
+        "id": "CT2",
+        "name": "CT2",
+        "type": "cooling_tower",
+        "points": {
+          "fault": {
+            "source_name": "RF-CT2-CE",
+            "unit": "bool"
+          }
+        }
+      },
+      {
+        "id": "CT3",
+        "name": "CT3",
+        "type": "cooling_tower",
+        "points": {
+          "fault": {
+            "source_name": "RF-CT3-CE",
+            "unit": "bool"
+          }
+        }
+      },
+      {
+        "id": "CT4",
+        "name": "CT4",
+        "type": "cooling_tower",
+        "points": {
+          "fault": {
+            "source_name": "RF-CT4-CE",
+            "unit": "bool"
+          }
+        }
+      }
+    ]
+  },
+  "rule_templates": [
+    {
+      "id": "site_data_gap",
+      "name": "数据中断",
+      "apply_to": "site",
+      "type": "stale_all_points",
+      "max_age_minutes": 20,
+      "severity": "warning",
+      "category": "data",
+      "advice": "检查 site 数据链路、InfluxDB、BMS 通讯和采集服务。"
+    },
+    {
+      "id": "high_return_temp",
+      "name": "回水温度过高",
+      "apply_to": "plant",
+      "point": "chwr_temp",
+      "type": "threshold_consecutive",
+      "operator": ">=",
+      "threshold": 14,
+      "consecutive_samples": 2,
+      "severity": "warning",
+      "category": "operation",
+      "advice": "检查供冷能力、冷机运行、泵/阀状态。"
+    },
+    {
+      "id": "zone_low_flow",
+      "name": "{asset_name} 分区流量异常",
+      "apply_to": "zones",
+      "point": "flow",
+      "type": "threshold_consecutive",
+      "operator": "<",
+      "threshold": 10,
+      "consecutive_samples": 10,
+      "duration_minutes": 10,
+      "severity": "warning",
+      "category": "operation",
+      "advice": "检查对应分区环路阀门、水泵、过滤器、是否失水或失流。"
+    },
+    {
+      "id": "zone_low_delta_t",
+      "name": "{asset_name} DT异常",
+      "apply_to": "zones",
+      "point": "dt",
+      "type": "conditional_threshold_consecutive",
+      "operator": "<",
+      "threshold": 1,
+      "consecutive_samples": 15,
+      "duration_minutes": 15,
+      "condition_point": "flow",
+      "condition_operator": ">",
+      "condition_threshold": 5,
+      "severity": "warning",
+      "category": "operation",
+      "advice": "检查对应分区流量、末端换热和传感器读数。"
+    },
+    {
+      "id": "chiller_fault",
+      "name": "{asset_name} Fault",
+      "apply_to": "equipment",
+      "asset_types": [
+        "chiller"
+      ],
+      "point": "fault",
+      "type": "value_active",
+      "active_value": 1,
+      "severity": "critical",
+      "category": "equipment",
+      "advice": "对应冷机 CE=1 触发报警，请按现场流程检查处理。"
+    },
+    {
+      "id": "cooling_tower_fault",
+      "name": "{asset_name} Fault",
+      "apply_to": "equipment",
+      "asset_types": [
+        "cooling_tower"
+      ],
+      "point": "fault",
+      "type": "value_active",
+      "active_value": 1,
+      "severity": "warning",
+      "category": "equipment",
+      "advice": "对应冷却塔 CE=1 触发报警，请按现场流程检查处理。"
+    }
+  ],
+  "rules": [
+    {
+      "id": "expected_chiller_combination_mismatch",
+      "name": "冷机推荐组合未执行",
+      "type": "expected_equipment_mismatch",
+      "point": "*",
+      "expected_source": "chiller_sequence",
+      "grace_minutes": 30,
+      "fresh_minutes": 180,
+      "equipment": [
+        "WCC1",
+        "WCC2",
+        "WCC3",
+        "WCC4"
+      ],
+      "actual_points": {
+        "WCC1": "equipment.WCC1.chws_valve",
+        "WCC2": "equipment.WCC2.chws_valve",
+        "WCC3": "equipment.WCC3.chws_valve",
+        "WCC4": "equipment.WCC4.chws_valve"
+      },
+      "severity": "warning",
+      "category": "operation",
+      "advice": "检查现场冷机运行状态、手自动模式、BMS 指令执行记录；如现场人为调整，请同步更新推荐/执行记录。"
+    }
+  ],
+  "manual_command_feedback": {
+    "enabled": false,
+    "placeholder": true,
+    "feedback_minutes": 10,
+    "chiller_on_kw_threshold": 10,
+    "advice": "检查现场手自动模式、对应设备状态、水泵、阀位和 BMS 执行记录。"
+  },
+  "notification": {
+    "send_email": false,
+    "from_email": "",
+    "to_email": "",
+    "smtp_host": "",
+    "smtp_port": 465,
+    "smtp_user": "",
+    "smtp_password": "",
+    "state_json": "runtime/ce_state.json",
+    "repeat_interval_minutes": 60,
+    "max_notifications_per_incident": 3
+  }
+}

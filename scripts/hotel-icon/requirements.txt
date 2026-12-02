@@ -6,3 +6,6 @@ openpyxl
 scikit-learn
 joblib
 xgboost
+matplotlib
+meteostat>=2,<3
+scipy
