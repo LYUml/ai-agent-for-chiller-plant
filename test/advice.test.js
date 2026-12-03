@@ -72,6 +72,7 @@ test('两种建议分别确认，逐台核对、次小时提醒，整组现场�
   add();
   const [chiller,water]=sent();
   assert.match(chiller,/WCC-ADV-.*\n.*待开 WCC4/);
+  assert.match(water,/现场设定比目标高 0.5°C/);
   assert.match(water,/CHW-ADV-.*\n.*8°C → 建议 7.5°C/);
   assert.match(await ask('done'),/引用对应/);
   assert.match(await ask('轉機完成'),/现场报称转机完成/);
@@ -83,7 +84,8 @@ test('两种建议分别确认，逐台核对、次小时提醒，整组现场�
   add({actual_on:['WCC2','WCC4']});
   const [again,...others]=sent();
   assert.equal(others.length,0);
-  assert.match(again,/CHW-ADV-.*\n.*提醒/);
+  assert.match(again,/CHW-ADV-.*\n.*供水设定/);
+  assert.doesNotMatch(again,/提醒 ·/);
   assert.match(await ask('已改8',water),/已过期/);
   assert.match(await ask('全部已改7.5',again),/已记录/);
   add({actual_on:['WCC2','WCC4']});
@@ -121,8 +123,8 @@ test('参考值与建议相同时仍按四行水温模板核实现场设定',t=>
   const [id,...lines]=sent().find(body=>body.includes('CHW-ADV-')).split('\n');
   assert.match(id,/^\[编号\] CHW-ADV-\d{6}-\d{4}$/);
   assert.deepEqual(lines,[
-    '[建议] WCC2 冷冻水供水设定 参考值 8.5°C → 建议 8.5°C',
-    '[依据] Hotel ICON 水温策略 2026-12-03 07:51:57 HKT 现场设定待核实',
+    '[建议] WCC2 冷冻水供水设定 目前未知（参考值 8.5°C） → 建议 8.5°C',
+    '[依据] Hotel ICON 水温策略，现场设定待核实，与目标一致就不用调。2026-12-03 07:51:57 HKT',
     '[反馈] 请核对各机设定，完成后回复机号和实际值'
   ]);
 });
@@ -136,4 +138,16 @@ test('群訊息支援簡繁混寫及引用繁體策略',async t=>{
   assert.match(water,/請核對各機設定，完成後回覆機號和實際值/);
   assert.match(await ask('全部已調7.5',water),/已记录/);
   assert.match(await ask('關闭全部提醒'),/水温提醒 已关闭/);
+});
+
+test('重复通知保留现况、目标和原因',t=>{
+  const {add,sent}=fixture(t);
+  const row={field_chws_sp_source:'fallback',field_chws_sp_c:8.5,recommended_chws_sp_c:8.5,load_kw:2177.83};
+  add(row);sent();add(row);
+  const [wcc,chw]=sent();
+  assert.equal(wcc.split('\n')[1],'[建议] 目前 WCC2 → 建议 WCC2＋WCC4（待开 WCC4）');
+  assert.match(wcc,/一台大机可能供冷不足/);
+  assert.match(wcc,/负荷 2178 kW/);
+  assert.equal(chw.split('\n')[1],'[建议] WCC2＋WCC4 冷冻水供水设定 目前未知（参考值 8.5°C） → 建议 8.5°C');
+  assert.match(chw,/现场设定待核实/);
 });

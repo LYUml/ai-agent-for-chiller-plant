@@ -35,22 +35,30 @@ export function adviceFor(row,topic){
   const time=hkt(row.ts)+' HKT';
   if(topic==='WCC'){
     const tasks=[change.start.length?'待开 '+change.start.join('、'):null,change.stop.length?'待停 '+change.stop.join('、'):null].filter(Boolean);
+    const reason=policyReason(row);
+    const why=reason===row.staging_reason?'策略原因待核实':
+      reason.startsWith('温和天气下，风险负荷')?'一台大机可能供冷不足，回水偏热或升温过快':
+      reason.replace('未保存分档原因','未记录转机原因').replace('分档原因与最终组合不一致','策略原因与建议组合不符，请复核');
     return {signature:actual+'>'+target,needed:valid&&tasks.length>0,
-      advice:'现场 '+actual+' → 建议 '+target+'（'+change.label+'）'+(tasks.length?' · '+tasks.join('，'):''),
-      basis:policyReason(row)+' · 负荷 '+number(row.load_kw,' kW')+' · '+time,
-      feedback:!valid?'组合缺测，请先核对机组。':tasks.length?'请现场核对，逐台回复已开或已停，也可回复「转机完成」。':'无需转机。'};
+      advice:!valid?change.label:'目前 '+actual+' → 建议 '+target+'（'+(tasks.join('，')||'维持不变')+'）',
+      basis:why+'。负荷 '+number(Number.isFinite(row.load_kw)?Math.round(row.load_kw):null,' kW')+' '+time,
+      detail:policyReason(row)+' · '+actual+' → '+target+' · 负荷 '+number(row.load_kw,' kW')+' · '+time,
+      feedback:!valid?'组合缺测，请先核对机组。':tasks.length?'请核对后回复机号及已开或已停':'无需转机。'};
   }
   const value=row.recommended_chws_sp_c,field=row.field_chws_sp_c;
-  const estimated=/fallback|infer|unavailable/i.test(row.field_chws_sp_source??'');
-  const fieldLabel=estimated?'参考值':'现场记录';
+  const estimated=!temp(field)||/fallback|infer|unavailable/i.test(row.field_chws_sp_source??'');
+  const current=estimated?'未知'+(temp(field)?'（参考值 '+number(field,'°C')+'）':''):number(field,'°C');
   const pending=deferred(row),needed=valid && temp(value) && !pending && (!same(value,field) || estimated);
   const feedback=pending?'转机期间暂缓调温，等待下一次建议。':!valid||!temp(value)?'缺少有效机组或温度，请先核对。':
     needed?'请核对各机设定，完成后回复机号和实际值':
     '设定一致，无需更改或回复。';
   return {signature:target+':'+value,needed,
     conflict:row.field_chws_sp_source==='configured_point' && temp(field) && !same(field,value),
-    advice:target+' 冷冻水供水设定 '+fieldLabel+' '+number(field,'°C')+' → 建议 '+number(value,'°C'),
-    basis:'Hotel ICON 水温策略 '+time+(estimated?' 现场设定待核实':''),feedback};
+    advice:target+' 冷冻水供水设定 目前'+(estimated?'':' ')+current+' → 建议 '+(temp(value)?number(value,'°C'):'待核实'),
+    basis:'Hotel ICON 水温策略，'+(pending?'转机期间暂缓调温':!valid||!temp(value)?'数据不足，请先核对':
+      estimated?'现场设定待核实，与目标一致就不用调':
+      same(value,field)?'现场设定与目标一致':
+      '现场设定比目标'+(field>value?'高 ':'低 ')+number(Math.abs(field-value),'°C'))+'。'+time,feedback};
 }
 
 export function openAdvice(db,cards,now,defaultEnabled){
@@ -91,9 +99,9 @@ export function openAdvice(db,cards,now,defaultEnabled){
       return;
     }
     if(old) remove(old.card);
-    const prefix=conflict?'现场已报完成，现场记录仍有差异 · ':sameGoal?'提醒 · ':'';
-    const lines=['[建议] '+prefix+info.advice,'[依据] '+info.basis,'[反馈] '+info.feedback];
-    const saved=cards.save(topic+'-ADV',lines,{inputs:info.basis},row.id);
+    const prefix=conflict?'已报完成，记录不符，请复核。':'';
+    const lines=['[建议] '+info.advice,'[依据] '+prefix+info.basis,'[反馈] '+info.feedback];
+    const saved=cards.save(topic+'-ADV',lines,{inputs:info.detail??info.basis},row.id);
     db.prepare('INSERT OR REPLACE INTO icon_notice VALUES(?,?,?,?,?,?)')
       .run(topic,info.signature,saved.id,slot,row.ts,'pending');
     db.prepare('INSERT INTO outbox VALUES(?,?)').run('notice:'+saved.id,saved.body);
