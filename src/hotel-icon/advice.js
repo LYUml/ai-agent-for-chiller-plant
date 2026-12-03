@@ -45,15 +45,18 @@ export function adviceFor(row,topic){
       feedback:!valid?'组合缺测，请先核对机组。':tasks.length?'请核对后回复机号及已开或已停':'无需转机。'};
   }
   const value=row.recommended_chws_sp_c,field=row.field_chws_sp_c;
-  const estimated=!temp(field)||/fallback|infer|unavailable/i.test(row.field_chws_sp_source??'');
-  const current=estimated?'未知'+(temp(field)?'（参考值 '+number(field,'°C')+'）':''):number(field,'°C');
+  const actualSource=['configured_point','manual_current_config'].includes(row.field_chws_sp_source);
+  const estimated=!temp(field)||!actualSource;
+  let current='现场设定缺测';
+  if(temp(field)) current=(actualSource?'现场实际值 ':'策略参考值 ')+number(field,'°C');
   const pending=deferred(row),needed=valid && temp(value) && !pending && (!same(value,field) || estimated);
   const feedback=pending?'转机期间暂缓调温，等待下一次建议。':!valid||!temp(value)?'缺少有效机组或温度，请先核对。':
     needed?'请核对各机设定，完成后回复机号和实际值':
     '设定一致，无需更改或回复。';
   return {signature:target+':'+value,needed,
     conflict:row.field_chws_sp_source==='configured_point' && temp(field) && !same(field,value),
-    advice:target+' 冷冻水供水设定 目前'+(estimated?'':' ')+current+' → 建议 '+(temp(value)?number(value,'°C'):'待核实'),
+    advice:target+' 冷冻水供水设定：'+current+' → 建议 '+(temp(value)?number(value,'°C'):'待核实')+
+      (estimated?'（各机实际设定待核实）':''),
     basis:waterReason(row)+' · '+(pending?'转机期间暂缓调温':!valid||!temp(value)?'数据不足，请先核对':
       estimated?'现场设定待核实，与目标一致就不用调':
       same(value,field)?'现场设定与目标一致':

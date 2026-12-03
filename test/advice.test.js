@@ -14,7 +14,7 @@ function fixture(t){
   const file=join(dir,'group.sqlite');
   let ts=Date.parse('2026-12-02T16:18:07+08:00')/1000,n=0;
   const base={actual_on:['WCC2'],recommended_on:['WCC2','WCC4'],recommended_chws_sp_c:7.5,
-    field_chws_sp_c:8,load_kw:2431,forecast_2h_peak_kw:2475,chwr_c:13.17,staging_reason:'upshift_mild_weather_immediate'};
+    field_chws_sp_c:8,field_chws_sp_source:'manual_current_config',load_kw:2431,forecast_2h_peak_kw:2475,chwr_c:13.17,staging_reason:'upshift_mild_weather_immediate'};
   const open=()=>createPlant(file,new Set(),{live:true,hotelIcon:{runtime:dir,notify:true,now:()=>ts}});
   let p=open();
   function add(changes={},elapsed=3600){
@@ -73,7 +73,7 @@ test('两种建议分别确认，逐台核对、次小时提醒，整组现场�
   const [chiller,water]=sent();
   assert.match(chiller,/WCC-ADV-.*\n.*待开 WCC4/);
   assert.match(water,/现场设定比目标高 0.5°C/);
-  assert.match(water,/CHW-ADV-.*\n.*8°C → 建议 7.5°C/);
+  assert.match(water,/CHW-ADV-.*\n.*现场实际值 8°C → 建议 7.5°C/);
   assert.match(await ask('done'),/引用对应/);
   assert.match(await ask('轉機完成'),/现场报称转机完成/);
   assert.match(await ask('已改7.5',water),/补充机号/);
@@ -123,7 +123,7 @@ test('参考值与建议相同时仍按四行水温模板核实现场设定',t=>
   const [id,...lines]=sent().find(body=>body.includes('CHW-ADV-')).split('\n');
   assert.match(id,/^\[编号\] CHW-ADV-\d{6}-\d{4}$/);
   assert.deepEqual(lines,[
-    '[建议] WCC2 冷冻水供水设定 目前未知（参考值 8.5°C） → 建议 8.5°C',
+    '[建议] WCC2 冷冻水供水设定：策略参考值 8.5°C → 建议 8.5°C（各机实际设定待核实）',
     '[依据] 仍在当前控制时段，维持该时段的供水目标 · 现场设定待核实，与目标一致就不用调 · 回水 13.17°C · 负荷 2431 kW · 2026-12-03 07:51:57 HKT',
     '[反馈] 请核对各机设定，完成后回复机号和实际值'
   ]);
@@ -148,6 +148,6 @@ test('重复通知保留现况、目标和原因',t=>{
   assert.equal(wcc.split('\n')[1],'[建议] 目前 WCC2 → 建议 WCC2＋WCC4（待开 WCC4）');
   assert.match(wcc,/风险负荷超出一台大机的容量档/);
   assert.match(wcc,/负荷 2177.83 kW/);
-  assert.equal(chw.split('\n')[1],'[建议] WCC2＋WCC4 冷冻水供水设定 目前未知（参考值 8.5°C） → 建议 8.5°C');
+  assert.equal(chw.split('\n')[1],'[建议] WCC2＋WCC4 冷冻水供水设定：策略参考值 8.5°C → 建议 8.5°C（各机实际设定待核实）');
   assert.match(chw,/现场设定待核实/);
 });
