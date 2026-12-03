@@ -39,6 +39,21 @@ export function decisionQuestion(text){
 
 // Only explain a recorded policy when the final combination supports its direction.
 const reasons={
+  downshift_large_small_confirmed:['已确认符合一大一小组合的减机条件','Confirmed downshift from large plus small'],
+  downshift_two_large_confirmed:['已确认符合两台大机的减机条件','Confirmed downshift from two large chillers'],
+  downshift_two_large_night_immediate:['夜间已满足两台大机的即时减机条件','Nighttime conditions allow an immediate downshift'],
+  hold_cool_soft_capacity_water_pressure_required:['凉爽天气下仍需水温信号确认供冷压力，维持当前组合','Awaiting water-temperature confirmation of capacity pressure'],
+  hold_hot_large_small:['炎热天气下维持一大一小运行','Keep one large and one small chiller in hot weather'],
+  hold_morning_two_large:['早间策略要求维持两台大机','Keep two large chillers during the morning period'],
+  hold_one_large_capacity_waiting_temperature_pressure:['等待水温读数确认单台大机的供冷压力','Waiting for water-temperature confirmation of single-chiller capacity pressure'],
+  hold_tier_replace_unavailable_unit:['有机组不可用，更换机组并维持原容量档','Replace an unavailable unit while maintaining capacity'],
+  upshift_cool_soft_capacity_chwr:['凉爽天气下超过软容量阈值，回水温度也显示供冷压力','Soft capacity threshold and return-water conditions support an upshift'],
+  upshift_cool_soft_capacity_rapid_rise:['凉爽天气下超过软容量阈值，回水温度快速上升','Soft capacity threshold exceeded and return temperature rising rapidly'],
+  upshift_hot_direct_chwr:['炎热天气下回水温度触发加机条件','Hot-weather return temperature triggered an upshift'],
+  upshift_hot_early_warning:['炎热天气下触发供冷预警，提前增加容量','Hot-weather early warning triggered an upshift'],
+  upshift_large_small_night_load_and_chwr:['夜间负荷与回水温度均达到一大一小组合的加机条件','Night load and return temperature triggered an upshift'],
+  upshift_large_small_period_threshold:['负荷达到当前时段一大一小组合的加机阈值','Load reached the staging threshold for this period'],
+  upshift_one_large_temperature_pressure:['水温显示单台大机供冷有压力，需要增加容量','Water temperatures indicate single-chiller capacity pressure'],
   upshift_mild_weather_immediate:['温和天气下，风险负荷超出一台大机的容量档，回水偏高或升温过快','Mild-weather rule: risk load exceeded the one-large tier and return water was high or rising quickly'],
   upshift_mild_weather_lower_unavailable:['回水偏高，无法先降低供水设定','Return water was high and lowering the setpoint was unavailable'],
   hold_mild_weather_lower_chwst_first:['先降低供水设定再复核','Lower the setpoint and reassess'],
@@ -57,6 +72,8 @@ export function policyReason(row,english=false){
   if(reason?.startsWith('upshift_') && change.label!=='增加容量' ||
      reason?.startsWith('downshift_') && !reason.startsWith('downshift_confirm') && change.label!=='减少容量')
     return english?'Tier reason and final target differ':'分档原因与最终组合不一致';
+  const votes=/^downshift_confirm_(\d+)_of_(\d+)$/.exec(reason??'');
+  if(votes) return english?'Downshift confirmation '+votes[1]+'/'+votes[2]:'正在确认减机条件，已满足 '+votes[1]+'／'+votes[2]+' 次';
   return reasons[reason]?.[Number(english)] ?? reason ?? (english?'Reason unavailable':'未保存分档原因');
 }
 

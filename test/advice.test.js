@@ -119,12 +119,12 @@ test('提醒设置按群和类型保存，关闭时清理待发消息',async t=>
 test('参考值与建议相同时仍按四行水温模板核实现场设定',t=>{
   const {add,sent,ts}=fixture(t);
   add({recommended_on:['WCC2'],field_chws_sp_source:'fallback',
-    field_chws_sp_c:8.5,recommended_chws_sp_c:8.5},Date.parse('2026-12-03T07:51:57+08:00')/1000-ts);
+    field_chws_sp_c:8.5,recommended_chws_sp_c:8.5,chws_sp_action:'locked_existing_window'},Date.parse('2026-12-03T07:51:57+08:00')/1000-ts);
   const [id,...lines]=sent().find(body=>body.includes('CHW-ADV-')).split('\n');
   assert.match(id,/^\[编号\] CHW-ADV-\d{6}-\d{4}$/);
   assert.deepEqual(lines,[
     '[建议] WCC2 冷冻水供水设定 目前未知（参考值 8.5°C） → 建议 8.5°C',
-    '[依据] Hotel ICON 水温策略，现场设定待核实，与目标一致就不用调。2026-12-03 07:51:57 HKT',
+    '[依据] 仍在当前控制时段，维持该时段的供水目标 · 现场设定待核实，与目标一致就不用调 · 回水 13.17°C · 负荷 2431 kW · 2026-12-03 07:51:57 HKT',
     '[反馈] 请核对各机设定，完成后回复机号和实际值'
   ]);
 });
@@ -146,8 +146,8 @@ test('重复通知保留现况、目标和原因',t=>{
   add(row);sent();add(row);
   const [wcc,chw]=sent();
   assert.equal(wcc.split('\n')[1],'[建议] 目前 WCC2 → 建议 WCC2＋WCC4（待开 WCC4）');
-  assert.match(wcc,/一台大机可能供冷不足/);
-  assert.match(wcc,/负荷 2178 kW/);
+  assert.match(wcc,/风险负荷超出一台大机的容量档/);
+  assert.match(wcc,/负荷 2177.83 kW/);
   assert.equal(chw.split('\n')[1],'[建议] WCC2＋WCC4 冷冻水供水设定 目前未知（参考值 8.5°C） → 建议 8.5°C');
   assert.match(chw,/现场设定待核实/);
 });

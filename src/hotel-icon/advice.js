@@ -1,4 +1,5 @@
 import {fresh,hkt,hour,number,transition} from './history.js';
+import {waterReason} from './water-reasons.js';
 import {policyReason} from './decision.js';
 import {fieldInput} from '../field-language.js';
 
@@ -36,12 +37,10 @@ export function adviceFor(row,topic){
   if(topic==='WCC'){
     const tasks=[change.start.length?'待开 '+change.start.join('、'):null,change.stop.length?'待停 '+change.stop.join('、'):null].filter(Boolean);
     const reason=policyReason(row);
-    const why=reason===row.staging_reason?'策略原因待核实':
-      reason.startsWith('温和天气下，风险负荷')?'一台大机可能供冷不足，回水偏热或升温过快':
-      reason.replace('未保存分档原因','未记录转机原因').replace('分档原因与最终组合不一致','策略原因与建议组合不符，请复核');
+    const why=reason===row.staging_reason?'该次记录未提供可解释的转机原因':reason;
     return {signature:actual+'>'+target,needed:valid&&tasks.length>0,
       advice:!valid?change.label:'目前 '+actual+' → 建议 '+target+'（'+(tasks.join('，')||'维持不变')+'）',
-      basis:why+'。负荷 '+number(Number.isFinite(row.load_kw)?Math.round(row.load_kw):null,' kW')+' '+time,
+      basis:why+' · 负荷 '+number(row.load_kw,' kW')+' · '+time,
       detail:policyReason(row)+' · '+actual+' → '+target+' · 负荷 '+number(row.load_kw,' kW')+' · '+time,
       feedback:!valid?'组合缺测，请先核对机组。':tasks.length?'请核对后回复机号及已开或已停':'无需转机。'};
   }
@@ -55,10 +54,10 @@ export function adviceFor(row,topic){
   return {signature:target+':'+value,needed,
     conflict:row.field_chws_sp_source==='configured_point' && temp(field) && !same(field,value),
     advice:target+' 冷冻水供水设定 目前'+(estimated?'':' ')+current+' → 建议 '+(temp(value)?number(value,'°C'):'待核实'),
-    basis:'Hotel ICON 水温策略，'+(pending?'转机期间暂缓调温':!valid||!temp(value)?'数据不足，请先核对':
+    basis:waterReason(row)+' · '+(pending?'转机期间暂缓调温':!valid||!temp(value)?'数据不足，请先核对':
       estimated?'现场设定待核实，与目标一致就不用调':
       same(value,field)?'现场设定与目标一致':
-      '现场设定比目标'+(field>value?'高 ':'低 ')+number(Math.abs(field-value),'°C'))+'。'+time,feedback};
+      '现场设定比目标'+(field>value?'高 ':'低 ')+number(Math.abs(field-value),'°C'))+' · '+(Number.isFinite(row.chwr_c)?'回水 '+number(row.chwr_c,'°C')+' · ':'')+'负荷 '+number(row.load_kw,' kW')+' · '+time,feedback};
 }
 
 export function openAdvice(db,cards,now,defaultEnabled){
