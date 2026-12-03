@@ -93,7 +93,7 @@ test('组合切换和多台水温设置逐台关联，单机调温可以改单',
 test('现场活动、泵漏水和繁体操作回报',async()=>{
   const {ask}=group();
   const [card,poll]=await ask('今早ballroom早會,可否加開WCC4🙏');
-  assert.match(card.body,/\[依据\] 今早ballroom早會/);
+  assert.match(card.body,/\[依据\] 今早ballroom早会/);
   assert.match(poll.pollName,/启动 4 号机/);
   const [,pump]=await ask('你好!✋因PCHWP-B4-06 漏水請轉行5號泵');
   assert.match(pump.pollName,/PCHWP6 → PCHWP5/);

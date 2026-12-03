@@ -6,7 +6,7 @@ const tokens=/(?<![a-z0-9])(?:WCC|CT|SCHWP|PCHWP|CWP)[1-6](?!\d)/gi;
 const action=/^(?:加[开開]|[开開](?:[启啟起動]|返)?|[启啟起][动動]|起|投入[运運]行|停(?:止|低|[机機]|下[來来])?|[关關](?:[闭閉掉])?|退出[运運]行|切走|熄咗)$/u;
 const verbOf=word=>/^(?:停|关|關|熄|退出|切走)/u.test(word)?'OFF':'ON';
 const setVerb=/(?:[设設]定(?:值)?|[设設]|[调調](?:整)?|改(?:水[温溫])?|set)\s*(?:[返反]?做|[为為到至去成]|成[为為])?\s*(-?\d+(?:\.\d+)?|[四五六七八九])\s*(?:°?\s*C|度)?(?:出水)?$/iu;
-const completed=/(?:已|己(?=set|ser|[开開停改調调]|relinquish)|手[动動].*了|已關|未關到|現手動|現時.*手動|調整了|[开開停熄]咗|行了|完成|跳[停掣]|故障|trip alarm|漏水|維修中|檢修中|大修|修理中|開唔到|修理工作|控制信号不稳定|relinquish)/iu;
+const completed=/(?:已|己(?=set|ser|[开開停改調调]|relinquish)|手[动動].*了|已關|未关到|现手动|现时.*手动|调整了|维修中|检修中|开唔到|未關到|現手動|現時.*手動|調整了|[开開停熄]咗|行了|完成|跳[停掣]|故障|trip alarm|漏水|維修中|檢修中|大修|修理中|開唔到|修理工作|控制信号不稳定|relinquish)/iu;
 const uncertain=/[?？]|是否|有[冇无無]|係咪|未|沒有|没有|不要|唔好|別|别|如果|可能|考慮|考虑|準備|准备|明天|明早|稍後|稍后|「|引述/u;
 
 export function family(name){
@@ -216,7 +216,7 @@ export function fieldInput(text){
     const sent=/(?:已|正在).*下[发發]|正在远控/u.test(phrase);
     const m=setVerb.exec(temperaturePhrase(phrase));
     const value=simpleStatus?Number(simpleStatus[1]):m?temperature(m[1]):null;
-    const state=sent?'下发报称':/故障|trip alarm|跳[停掣]|漏水|維修|检修|修理|大修|開唔到|不稳定|relinquish|暂停|還原|还原|reset/iu.test(phrase)?'现场状态':'现场报称';
+    const state=sent?'下发报称':/故障|trip alarm|跳[停掣]|漏水|维修|維修|检修|修理|大修|开唔到|開唔到|不稳定|relinquish|暂停|還原|还原|reset/iu.test(phrase)?'现场状态':'现场报称';
     const stopped=/停|[关關]|熄咗/u.test(phrase);
     const started=/已[转轉].*[运運]行|[开開]|[启啟起][动動]|[运運]行了|已(?:經|经)?[运運]行/u.test(phrase);
     const command=stopped===started?null:stopped?'OFF':'ON';
@@ -225,7 +225,7 @@ export function fieldInput(text){
         note:/只[运運]水/.test(phrase)?'只运水':/relinquish/iu.test(phrase)?'报告释放控制权':''};
     }
   }
-  if(names.length && /(?:未關到|未开到|未開到|未能|不能|無法|无法).*(?:開|开|关|關|启|啟|行機)|未關到|未開到/.test(phrase))
+  if(names.length && /(?:未关到|未關到|未开到|未開到|未能|不能|無法|无法).*(?:開|开|关|關|启|啟|行機)|未关到|现手动|现时.*手动|调整了|维修中|检修中|开唔到|未關到|未開到/.test(phrase))
     return {type:'feedback',names,state:'现场状态',note:'操作受阻'};
   const edit=phrase.match(/^(?:改成|改[为為]|修改[为為])\s*(停[机機]|停止|[开開][机機]|[启啟][动動])$/u);
   if(edit) return {type:'actionEdit',action:verbOf(edit[1])};

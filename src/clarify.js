@@ -1,3 +1,4 @@
+import {simplified} from './chinese.js';
 import {fieldInput} from './field-language.js';
 import {normalizeCommand} from './mention.js';
 import language from '../kb/language.json' with {type:'json'};
@@ -16,14 +17,14 @@ export function createClarifier(interpret, ask, store) {
       if (!item?.prompt) return null;
       const quoted = await m.getQuotedMessage();
       if (quoted?.id._serialized !== item.prompt || pending.get(sender)!==item) return null;
-      const answer = m.body.trim();
+      const answer = simplified(m.body).trim();
       if (!['需要','不用'].includes(answer)) return null;
       pending.delete(sender);
       if (store && !store.remove(sender,item.prompt)) return null;
       return item.until>Date.now() && answer === '需要' ? item.request : null;
     }
     if (item || m.mentionedIds?.length || m.isForwarded || /[@＠]/u.test(m.body)) return null;
-    let body=normalizeCommand(m.body.trim());
+    let body=normalizeCommand(simplified(m.body).trim());
     const input=fieldInput(body);
     if(input?.type==='read' && input.names.length===1 && input.names[0].startsWith('WCC'))
       body='查询 '+input.names[0].at(-1)+' 号机';

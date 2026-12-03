@@ -1,3 +1,4 @@
+import {simplified} from './chinese.js';
 import {decisionQuestion} from './hotel-icon/decision.js';
 import {proposalReply} from './operating-language.js';
 import {requestIds,stripRequestIds} from './request-id.js';
@@ -10,7 +11,7 @@ import {modeRequest} from './plant.js';
 
 // Keep identifiers intact when a single reply both pauses and questions a proposal.
 function pendingFollowup(text) {
-  const hold = /先别(?:开|执行|操作)|暫緩|暂缓|先唔好(?:開|執行)/u.test(text);
+  const hold = /先别(?:开|执行|操作)|暫緩|暂缓|先唔好(?:开|执行)/u.test(text);
   const reason = /为什么|為什麼|点解|點解/u.test(text);
   if (!hold || !reason) return text;
   return ['暂缓，为什么', ...requestIds(text)].join(' ');
@@ -30,7 +31,7 @@ export async function handleGroupVote(vote,messageId,{plant,actorFor,roleFor}){
   const raw=vote.voter;
   const voter=typeof raw==='string'?raw:raw?._serialized || raw?.$1;
   if(!voter) return;
-  const option=vote.selectedOptions[0].name;
+  const option=simplified(vote.selectedOptions[0].name??'');
   const choice=option==='确认操作'?'确认':option==='取消操作'?'拒绝':option;
   if(typeof choice!=='string') return;
   const actor=await actorFor(voter);
@@ -51,7 +52,7 @@ export async function handleIncoming(m,{plant,group,selfIds=[],enqueueReply=fals
       if(await (isAutomatic?isAutomatic(m.id._serialized):plant.isOutgoing(m.id._serialized))) return;
     }
     const mentioned=m.mentionedIds ?? [];
-    const body=(m.body??'').trim();
+    const body=simplified(m.body??'').trim();
     const nativeAddress=addressedText(body,mentioned,selfIds ?? []);
     if(mentioned.length && nativeAddress===null) return;
     const prefix=body.match(/^[@＠]bot(?=$|[\s:：,，]|\p{Script=Han})[\s:：,，]*/iu);
@@ -69,7 +70,7 @@ export async function handleIncoming(m,{plant,group,selfIds=[],enqueueReply=fals
       if(role==='viewer' || !m.hasQuotedMsg) return;
       const quote=await m.getQuotedMessage();
       if(!quote?.fromMe || !quote.id?._serialized || !plant.isOutgoing(quote.id?._serialized)) return;
-      const reference=quote.pollName || quote.body || '';
+      const reference=simplified(quote.pollName || quote.body || '');
       if(!hasPlanRef(reference) && !requestIds(reference).length) return;
       let value;
       try {value=await photoSetpoint(m);} catch {value=null;}
@@ -81,7 +82,8 @@ export async function handleIncoming(m,{plant,group,selfIds=[],enqueueReply=fals
       await respond({text:report,quoted:reference,imageValue:value});
       return;
     }
-    const q=m.hasQuotedMsg?await m.getQuotedMessage():null;
+    const raw=m.hasQuotedMsg?await m.getQuotedMessage():null;
+    const q=raw && {...raw,body:simplified(raw.body??''),pollName:simplified(raw.pollName??'')};
     const fromBot=q?.fromMe && q.id?._serialized && plant.isOutgoing(q.id._serialized);
     const proposalQuote=fromBot && requestIds(q.pollName || q.body || '').length>0;
     const choice=(text ?? body).trim().replace(/[。！!]+$/u,'');

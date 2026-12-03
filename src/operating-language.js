@@ -89,7 +89,7 @@ export function proposalReply(text){
   const reply=text.normalize('NFKC').trim().replace(/[。!.]+$/u,'').trim();
   if(/^(?:confirm|approve|確認|确认|同意|批准)(?:\s+(?:it|this request))?$/iu.test(reply)) return '确认';
   if(/^(?:cancel|reject|decline|拒绝|拒絕|取消|唔批|取消佢)(?:\s+(?:it|this request))?$/iu.test(reply)) return '拒绝';
-  if(/^(?:hold(?: on)?|pause|on hold|等陣先|等陣|暫緩|唔好(?:開|停|做|執行)住)$/iu.test(reply)) return '暂缓';
+  if(/^(?:hold(?: on)?|pause|on hold|等[阵陣]先?|暂缓|暫緩|唔好(?:开|開|停|做|执行|執行)住)$/iu.test(reply)) return '暂缓';
   if(/^(?:why|點解|点解)[?？]?$/iu.test(reply)) return '为什么';
   if(/^(?:progress|status|done yet|搞掂未|做咗未)[?？]?$/iu.test(reply)) return '策略进度';
   if(/^(?:ok|noted|received|收到|知道|👌)$/iu.test(reply)) return '收到';

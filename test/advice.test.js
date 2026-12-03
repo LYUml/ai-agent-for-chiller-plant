@@ -126,3 +126,14 @@ test('参考值与建议相同时仍按四行水温模板核实现场设定',t=>
     '[反馈] 请核对各机设定，完成后回复机号和实际值'
   ]);
 });
+
+test('群訊息支援簡繁混寫及引用繁體策略',async t=>{
+  const {traditional}=await import('../src/chinese.js');
+  const {ask,add,sent}=fixture(t);
+  add();
+  const water=traditional(sent()[1]);
+  assert.match(water,/\[編號\] CHW-ADV-/);
+  assert.match(water,/請核對各機設定，完成後回覆機號和實際值/);
+  assert.match(await ask('全部已調7.5',water),/已记录/);
+  assert.match(await ask('關闭全部提醒'),/水温提醒 已关闭/);
+});

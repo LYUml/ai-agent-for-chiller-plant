@@ -1,3 +1,4 @@
+import {simplified,traditional,outgoing} from './chinese.js';
 import {decisionQuestion} from "./hotel-icon/decision.js";
 
 // WhatsApp can deliver the echo before sendMessage returns its ID.
@@ -7,7 +8,7 @@ export function groupMessages(plant, send) {
   return {
     async send(content, options) {
       const task = Promise.resolve().then(async () => {
-        const message = await send(content, options);
+        const message = await send(outgoing(content), options?.caption ? {...options,caption:traditional(options.caption)} : options);
         plant.rememberOutgoing(message.id._serialized,options?.quotedMessageId);
         return message;
       });
@@ -28,6 +29,6 @@ export async function recoverQuestions(plant,messages,since,handle,now=Math.floo
     if(m.type!=='chat' || m.hasQuotedMsg || m.isForwarded || !m.id?._serialized ||
        !Number.isFinite(m.timestamp) || m.timestamp<Math.max(since,now-600) || m.timestamp>now ||
        plant.hasMessage(m.id._serialized) || plant.isOutgoing(m.id._serialized)) continue;
-    if(decisionQuestion(m.body)) await handle(m);
+    if(decisionQuestion(simplified(m.body??""))) await handle(m);
   }
 }
